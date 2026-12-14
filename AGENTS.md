@@ -2,7 +2,7 @@
 
 Go port of ryangjchandler/blade-capture-directive: @capture and @endcapture for goblade, inline partials that a template stores in a variable and calls later with arguments. Community package, not affiliated with Laravel.
 
-This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/8b416dfc6a2a946a566c0adb7120f54e441435e9/STANDARDS.md)
+This package follows the bowerbird-si [package standards](https://github.com/bowerbird-si/package-kit/blob/0260f020b6a06bea5ae876bd3c111041c214803d/STANDARDS.md)
 at the kit commit pinned in `kit.toml`. The skills in `.agents/skills/` teach the workflows; read the
 matching one before you start:
 

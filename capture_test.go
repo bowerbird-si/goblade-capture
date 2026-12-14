@@ -245,11 +245,42 @@ func TestGateRegressions(t *testing.T) {
 	})
 
 	t.Run("linear-unclosed-escaped-args", func(t *testing.T) {
-		// Must finish linearly without quadratic rescans.
+		// Must finish linearly without quadratic rescans and preserve later balanced escapes.
 		src := strings.Repeat("@@capture(", 4000) + "@capture(f) ok @endcapture{{ f() }}"
 		got, err := capture.New(goblade.MaxSourceBytes(1<<20), goblade.MaxWork(10_000_000)).RenderString(src, nil)
 		if err != nil || !strings.HasSuffix(strings.TrimSpace(got), "ok") {
 			t.Fatalf("4000 @@capture(: err=%v", err)
+		}
+		got, err = capture.New().RenderString("@@if(\n@@if(@endcapture)\n@capture(f) ok @endcapture{{ f() }}", nil)
+		if err != nil || !strings.Contains(got, "ok") {
+			t.Fatalf("unclosed then balanced escape: got %q, %v", got, err)
+		}
+	})
+
+	t.Run("nested-scope-and-else-branch-isolation", func(t *testing.T) {
+		engine := capture.New()
+		got, err := engine.RenderString(`@if(true)@if(true)@capture(f) X @endcapture @endif{{ f() }}@endif{{ f() }}`, nil)
+		if err != nil || strings.Join(strings.Fields(got), "") != "XX" {
+			t.Fatalf("nested scope capture: got %q, %v; want XX", got, err)
+		}
+		_, err = engine.RenderString(`@if(false)@let(x := nil)@else @capture(f){{ x == nil }}@endcapture @endif{{ f() }}`, nil)
+		if !errors.Is(err, goblade.ErrMissingKey) {
+			t.Fatalf("nil local from skipped if leaked into else: got %v, want ErrMissingKey", err)
+		}
+	})
+
+	t.Run("shared-pointer-vs-value-snapshot", func(t *testing.T) {
+		type box struct{ N int }
+		obj := &box{N: 1}
+		engine := capture.New(goblade.WithShare("mutate", func() string {
+			obj.N = 2
+			return ""
+		}))
+		got, err := engine.RenderString(`@let(arr := {'n': 1})@capture(f)[obj={{ obj.N }}|arr={{ arr['n'] }}]@endcapture{{ mutate() }}@code(arr = {'n': 2}){{ f() }}`, map[string]any{
+			"obj": obj,
+		})
+		if err != nil || strings.TrimSpace(got) != "[obj=2|arr=1]" {
+			t.Fatalf("shared pointer vs snapshot: got %q, %v; want [obj=2|arr=1]", got, err)
 		}
 	})
 }

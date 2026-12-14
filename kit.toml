@@ -2,8 +2,8 @@
 # `kit upgrade` updates [kit]; the rest is yours. Reference: the kit's README.
 
 [kit]
-version = "0.3.21"
-commit = "8b416dfc6a2a946a566c0adb7120f54e441435e9"
+version = "0.3.22"
+commit = "0260f020b6a06bea5ae876bd3c111041c214803d"
 
 [package]
 name = "goblade-capture"

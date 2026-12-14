@@ -220,10 +220,61 @@ func closerArgEnd(s string, start int) int {
 }
 
 type templateScanner struct {
-	source           string
-	namespaces       map[string]string
-	pos              int
-	unclosedEscParen int
+	source       string
+	namespaces   map[string]string
+	pos          int
+	parenIndexed bool
+	parenMatches map[int]int
+}
+
+func (l *templateScanner) indexParensFrom(start int) {
+	l.parenIndexed = true
+	s := l.source
+	var stack []int
+	for i := start; i < len(s); {
+		if end := opaque(s, i); end != i {
+			i = end
+			continue
+		}
+		switch s[i] {
+		case '(':
+			stack = append(stack, i)
+		case ')':
+			if len(stack) > 0 {
+				open := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+				if l.parenMatches == nil {
+					l.parenMatches = make(map[int]int)
+				}
+				l.parenMatches[open] = i
+			}
+		}
+		i++
+	}
+}
+
+func (l *templateScanner) skipEscapedArgs(start int) int {
+	s := l.source
+	open := skipHorizontal(s, start)
+	if open >= len(s) || s[open] != '(' {
+		return start
+	}
+	if l.parenIndexed {
+		if closeIdx, ok := l.parenMatches[open]; ok {
+			return closeIdx + 1
+		}
+		return start
+	}
+	if end := expressionEnd(s, open+1, ")"); end >= 0 {
+		return end + 1
+	}
+	// First unclosed escaped argument triggers a single O(N) pass over the
+	// remainder of the template so later balanced escapes remain exact in O(1).
+	l.indexParensFrom(open)
+	if closeIdx, ok := l.parenMatches[open]; ok {
+		return closeIdx + 1
+	}
+	return start
 }
 
 func (l *templateScanner) next() (templateToken, bool) {
@@ -246,16 +297,7 @@ func (l *templateScanner) next() (templateToken, bool) {
 		case s[i] == '@' && i+1 < len(s):
 			switch s[i+1] {
 			case '@':
-				nameStop := nameEnd(s, i+2)
-				if l.unclosedEscParen == 0 || nameStop >= l.unclosedEscParen {
-					nextPos, failed := skipDirectiveArgs(s, nameStop)
-					if failed {
-						l.unclosedEscParen = len(s)
-					}
-					l.pos = nextPos
-				} else {
-					l.pos = nameStop
-				}
+				l.pos = l.skipEscapedArgs(nameEnd(s, i+2))
 				continue
 			case '{':
 				l.pos = escapedEchoEnd(s, i+1)

@@ -19,7 +19,7 @@ type block struct {
 	name                    string
 	params                  []parameter
 	start, body, close, end int
-	scopeStart, scopeEnd    int
+	scopeStart              int
 	locals                  map[string]int
 }
 
@@ -193,39 +193,80 @@ func snapshotLocals(frames []map[string]int) map[string]int {
 	return merged
 }
 
+func isBranchSwitch(tok templateToken) bool {
+	switch strings.ToLower(tok.name) {
+	case "else", "elseif", "elseauth", "elseguest", "elsecan", "elsecannot", "elsecanany", "case", "default":
+		return true
+	case "empty":
+		return tok.argStart == 0
+	}
+	return false
+}
+
 func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(string, []string)) (string, error) {
 	s := src.Text
 	if !strings.Contains(s, "@capture") && !strings.Contains(s, "@endcapture") {
 		return s, nil
 	}
 	namespaces := ctx.TagNamespaces()
+	type commitPoint struct {
+		pos   int
+		name  string
+		cell  string
+		final bool
+	}
+	type activeScope struct {
+		start    int
+		captures map[string]bool
+	}
 	var stack, outer []block
-	depth, scopeStart := 0, -1
+	var scopeStack []activeScope
+	var preCells []struct {
+		pos  int
+		cell string
+	}
+	var postCommits []commitPoint
+	cellByKey := make(map[string]string)
 	frames := []map[string]int{{}}
 	scanner := templateScanner{source: s, namespaces: namespaces}
 	for tok, ok := scanner.next(); ok; tok, ok = scanner.next() {
 		if tok.name != "capture" && tok.name != "endcapture" {
 			if len(stack) == 0 {
+				if isBranchSwitch(tok) && len(frames) > 1 {
+					frames[len(frames)-1] = map[string]int{}
+				}
 				delta := scopeChange(tok, s)
-				next := max(0, depth+delta)
 				if delta > 0 {
 					frames = append(frames, map[string]int{})
+					scopeStack = append(scopeStack, activeScope{start: tok.start, captures: make(map[string]bool)})
 				}
 				recordTokenLocals(tok, s, frames[len(frames)-1])
-				if depth == 0 && next > 0 {
-					scopeStart = tok.start
-				} else if depth > 0 && next == 0 {
-					for i := range outer {
-						if outer[i].scopeStart == scopeStart && outer[i].scopeEnd == 0 {
-							outer[i].scopeEnd = tok.end
+				if delta < 0 {
+					if len(scopeStack) > 0 {
+						top := scopeStack[len(scopeStack)-1]
+						scopeStack = scopeStack[:len(scopeStack)-1]
+						outerStart := top.start
+						if len(scopeStack) > 0 {
+							outerStart = scopeStack[0].start
+						}
+						final := len(scopeStack) == 0
+						for _, name := range slices.Sorted(maps.Keys(top.captures)) {
+							cellName := cellByKey[strconv.Itoa(outerStart)+":"+name]
+							postCommits = append(postCommits, commitPoint{
+								pos:   tok.end,
+								name:  name,
+								cell:  cellName,
+								final: final,
+							})
+							if !final {
+								scopeStack[len(scopeStack)-1].captures[name] = true
+							}
 						}
 					}
-					scopeStart = -1
+					if len(frames) > 1 {
+						frames = frames[:len(frames)-1]
+					}
 				}
-				if delta < 0 && len(frames) > 1 {
-					frames = frames[:len(frames)-1]
-				}
-				depth = next
 			}
 			continue
 		}
@@ -236,6 +277,10 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 		case "capture":
 			if tok.argStart == 0 {
 				return "", syntax(src, tok.start, "@capture needs its target in parentheses")
+			}
+			scopeStart := -1
+			if len(scopeStack) > 0 {
+				scopeStart = scopeStack[0].start
 			}
 			b := block{start: tok.start, body: tok.end, scopeStart: scopeStart, locals: snapshotLocals(frames)}
 			if err := parseHeader(s[tok.argStart:tok.argEnd], &b); err != nil {
@@ -251,6 +296,19 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 			b.close, b.end = tok.start, tok.end
 			if len(stack) == 0 {
 				frames[len(frames)-1][b.name] = 1
+				if len(scopeStack) > 0 {
+					outerStart := scopeStack[0].start
+					key := strconv.Itoa(outerStart) + ":" + b.name
+					if _, exists := cellByKey[key]; !exists {
+						cellName := fmt.Sprintf("%s_cell_%d_%s", factoryName, outerStart, b.name)
+						cellByKey[key] = cellName
+						preCells = append(preCells, struct {
+							pos  int
+							cell string
+						}{outerStart, cellName})
+					}
+					scopeStack[len(scopeStack)-1].captures[b.name] = true
+				}
 				outer = append(outer, b)
 			}
 		}
@@ -263,66 +321,42 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 		return s, nil
 	}
 
-	type scopeCell struct {
-		start int
-		end   int
-		name  string
-		cell  string
-	}
-	var preCells, postCells []scopeCell
-	cellByKey := make(map[string]string)
-	for _, b := range outer {
-		if b.scopeStart >= 0 && b.scopeEnd > b.scopeStart {
-			key := strconv.Itoa(b.scopeStart) + ":" + b.name
-			if _, ok := cellByKey[key]; !ok {
-				cellName := fmt.Sprintf("%s_cell_%d_%s", factoryName, b.scopeStart, b.name)
-				cellByKey[key] = cellName
-				sc := scopeCell{b.scopeStart, b.scopeEnd, b.name, cellName}
-				preCells = append(preCells, sc)
-				postCells = append(postCells, sc)
-			}
-		}
-	}
-	slices.SortFunc(postCells, func(a, b scopeCell) int {
-		if a.end != b.end {
-			return a.end - b.end
-		}
-		return strings.Compare(a.cell, b.cell)
-	})
-
 	var out strings.Builder
 	var cursor int
 	line := 1
 	flushEvents := func(limit int) {
-		for len(preCells) > 0 || len(postCells) > 0 {
+		for len(preCells) > 0 || len(postCommits) > 0 {
 			nextPre := len(s) + 1
 			if len(preCells) > 0 {
-				nextPre = preCells[0].start
+				nextPre = preCells[0].pos
 			}
 			nextPost := len(s) + 1
-			if len(postCells) > 0 {
-				nextPost = postCells[0].end
+			if len(postCommits) > 0 {
+				nextPost = postCommits[0].pos
 			}
 			if nextPre > limit && nextPost > limit {
 				break
 			}
 			if nextPost <= nextPre {
-				c := postCells[0]
-				postCells = postCells[1:]
-				out.WriteString(s[cursor:c.end])
-				line += countLineBreaks(s[cursor:c.end])
-				cursor = c.end
+				c := postCommits[0]
+				postCommits = postCommits[1:]
+				out.WriteString(s[cursor:c.pos])
+				line += countLineBreaks(s[cursor:c.pos])
+				cursor = c.pos
 				prev := factoryName + "_prev_" + c.name
 				// Insert an empty echo before @let so a preceding @endif/@endforeach
 				// does not fuse with @let into an email-like token.
-				fmt.Fprintf(&out, "{{ \"\" }}@let(%s := %s_box(%s ?? nil))@unset(%s)@let(%s := %s.Has() ? %s_box(%s.Get()) : %s)@unset(%s)@unset(%s)",
-					prev, factoryName, c.name, c.name, c.name, c.cell, factoryName, c.cell, prev, prev, c.cell)
+				fmt.Fprintf(&out, "{{ \"\" }}@let(%s := %s_box(%s ?? nil))@unset(%s)@let(%s := %s.Has() ? %s_box(%s.Get()) : %s)@unset(%s)",
+					prev, factoryName, c.name, c.name, c.name, c.cell, factoryName, c.cell, prev, prev)
+				if c.final {
+					fmt.Fprintf(&out, "@unset(%s)", c.cell)
+				}
 			} else {
 				c := preCells[0]
 				preCells = preCells[1:]
-				out.WriteString(s[cursor:c.start])
-				line += countLineBreaks(s[cursor:c.start])
-				cursor = c.start
+				out.WriteString(s[cursor:c.pos])
+				line += countLineBreaks(s[cursor:c.pos])
+				cursor = c.pos
 				fmt.Fprintf(&out, "@let(%s := %s_cell())", c.cell, factoryName)
 			}
 		}
@@ -333,7 +367,7 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 		out.WriteString(s[cursor:b.start])
 		line += countLineBreaks(s[cursor:b.body])
 		cellName := ""
-		if b.scopeStart >= 0 && b.scopeEnd > b.scopeStart {
+		if b.scopeStart >= 0 {
 			cellName = cellByKey[strconv.Itoa(b.scopeStart)+":"+b.name]
 		}
 		writeBlock(&out, src, b, line, cellName, namespaces, record)
@@ -381,17 +415,6 @@ func scopeChange(tok templateToken, s string) int {
 		}
 	}
 	return 0
-}
-
-func skipDirectiveArgs(s string, start int) (int, bool) {
-	i := skipHorizontal(s, start)
-	if i < len(s) && s[i] == '(' {
-		if end := expressionEnd(s, i+1, ")"); end >= 0 {
-			return end + 1, false
-		}
-		return start, true
-	}
-	return start, false
 }
 
 func syntax(src goblade.Source, offset int, message string) error {
