@@ -41,7 +41,10 @@ func opaque(s string, i int) int {
 		return len(s)
 	case '/':
 		if strings.HasPrefix(s[i:], "//") {
-			return through(s, i+2, "\n")
+			if n := strings.IndexAny(s[i+2:], "\r\n"); n >= 0 {
+				return i + 2 + n + 1
+			}
+			return len(s)
 		}
 		if strings.HasPrefix(s[i:], "/*") {
 			return through(s, i+2, "*/")
@@ -184,10 +187,43 @@ type templateToken struct {
 
 // templateScanner visits directives and expression-bearing regions without
 // treating their contents as directive source.
+func escapedEchoEnd(s string, i int) int {
+	for _, pair := range [][2]string{{"{{{", "}}}"}, {"{{", "}}"}, {"{!!", "!!}"}} {
+		if strings.HasPrefix(s[i:], pair[0]) {
+			return through(s, i+len(pair[0]), pair[1])
+		}
+	}
+	return i
+}
+
+// closerArgEnd scans balanced parentheses on @endcapture(...) without failing
+// on unmatched brackets or braces inside the discarded argument text.
+func closerArgEnd(s string, start int) int {
+	depth := 0
+	for i := start; i < len(s); {
+		if end := opaque(s, i); end != i {
+			i = end
+			continue
+		}
+		switch s[i] {
+		case '(':
+			depth++
+		case ')':
+			if depth == 0 {
+				return i
+			}
+			depth--
+		}
+		i++
+	}
+	return -1
+}
+
 type templateScanner struct {
-	source     string
-	namespaces map[string]string
-	pos        int
+	source           string
+	namespaces       map[string]string
+	pos              int
+	unclosedEscParen int
 }
 
 func (l *templateScanner) next() (templateToken, bool) {
@@ -210,10 +246,19 @@ func (l *templateScanner) next() (templateToken, bool) {
 		case s[i] == '@' && i+1 < len(s):
 			switch s[i+1] {
 			case '@':
-				l.pos = skipDirectiveArgs(s, nameEnd(s, i+2))
+				nameStop := nameEnd(s, i+2)
+				if l.unclosedEscParen == 0 || nameStop >= l.unclosedEscParen {
+					nextPos, failed := skipDirectiveArgs(s, nameStop)
+					if failed {
+						l.unclosedEscParen = len(s)
+					}
+					l.pos = nextPos
+				} else {
+					l.pos = nameStop
+				}
 				continue
 			case '{':
-				l.pos = echoEnd(s, i+1)
+				l.pos = escapedEchoEnd(s, i+1)
 				continue
 			}
 			if !letter(s[i+1]) {
@@ -237,7 +282,7 @@ func (l *templateScanner) next() (templateToken, bool) {
 				l.pos = end
 				return templateToken{start: i, end: end, argStart: endName, argEnd: bodyEnd}, true
 			}
-			if name == "capture" || name == "endcapture" {
+			if name == "capture" {
 				open = skipSpace(s, endName)
 				hasArgs = open < len(s) && s[open] == '('
 			}
@@ -245,7 +290,11 @@ func (l *templateScanner) next() (templateToken, bool) {
 			l.pos = endName
 			if hasArgs {
 				token.argStart = open + 1
-				token.argEnd = expressionEnd(s, open+1, ")")
+				if name == "endcapture" {
+					token.argEnd = closerArgEnd(s, open+1)
+				} else {
+					token.argEnd = expressionEnd(s, open+1, ")")
+				}
 				if token.argEnd < 0 {
 					l.pos = len(s)
 				} else {
@@ -262,7 +311,20 @@ func (l *templateScanner) next() (templateToken, bool) {
 // componentExpressions visits expression-valued attributes and echoes in
 // component tags. Plain attribute text can contain capture markers.
 func componentExpressions(tag string, visit func(string)) {
-	for i := 1; i < len(tag); {
+	i := 1
+	// Skip the component tag name itself.
+	for i < len(tag) && !space(tag[i]) && tag[i] != '>' && tag[i] != '/' {
+		i++
+	}
+	for i < len(tag) {
+		i = skipSpace(tag, i)
+		if i >= len(tag) || tag[i] == '>' {
+			break
+		}
+		if tag[i] == '/' {
+			i++
+			continue
+		}
 		if strings.HasPrefix(tag[i:], "{{--") {
 			i = through(tag, i+4, "--}}")
 			continue
@@ -272,19 +334,21 @@ func componentExpressions(tag string, visit func(string)) {
 			i = end
 			continue
 		}
-		if !space(tag[i]) {
+		start := i
+		for i < len(tag) && !space(tag[i]) && tag[i] != '=' && tag[i] != '>' && tag[i] != '/' {
+			i++
+		}
+		if i == start {
 			i++
 			continue
-		}
-		start := skipSpace(tag, i)
-		i = start
-		for i < len(tag) && !space(tag[i]) && tag[i] != '=' && tag[i] != '>' {
-			i++
 		}
 		name := tag[start:i]
 		i = skipSpace(tag, i)
 		if i >= len(tag) || tag[i] != '=' {
-			i++
+			// Handle shorthand bound attribute syntax like :$label.
+			if strings.HasPrefix(name, ":$") && len(name) > 2 {
+				visit(name[2:])
+			}
 			continue
 		}
 		i = skipSpace(tag, i+1)
@@ -305,6 +369,8 @@ func componentExpressions(tag string, visit func(string)) {
 		if strings.HasPrefix(name, ":") && !strings.HasPrefix(name, "::") {
 			visit(tag[start:i])
 		}
-		i++
+		if i < len(tag) {
+			i++
+		}
 	}
 }

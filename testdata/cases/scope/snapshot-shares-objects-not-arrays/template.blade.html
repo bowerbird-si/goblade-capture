@@ -1,8 +1,8 @@
-@let(obj := {'n': 1})
-@let(arr := {'n': 1})
+@let(obj := collect({'n': 1}))
+@let(arr := collect({'n': 1}))
 @capture(f)
-    [obj={{ obj.n }}|arr={{ arr['n'] }}]
+    [obj={{ obj.get('n') }}|arr={{ arr.get('n') }}]
 @endcapture
-@code(obj = {'n': 2})
-@code(arr = {'n': 2})
+@code(obj.put('n', 2))
+@code(arr.put('n', 2))
 {{ f() }}

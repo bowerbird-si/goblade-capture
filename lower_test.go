@@ -21,14 +21,14 @@ func FuzzLower(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, source string) {
 		src := goblade.Source{Name: "fuzz", Text: source}
-		got, err := lower(src, goblade.PrecompilerContext{})
+		got, err := lower(src, goblade.PrecompilerContext{}, nil)
 		if err != nil {
 			return
 		}
 		if strings.Count(got, "\n") != strings.Count(source, "\n") {
 			t.Fatalf("lowering changed the number of source lines")
 		}
-		second, err := lower(goblade.Source{Name: src.Name, Text: got}, goblade.PrecompilerContext{})
+		second, err := lower(goblade.Source{Name: src.Name, Text: got}, goblade.PrecompilerContext{}, nil)
 		if err != nil || second != got {
 			t.Fatalf("lowering is not idempotent: %v", err)
 		}

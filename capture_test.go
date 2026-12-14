@@ -188,3 +188,68 @@ func TestCookbook(t *testing.T) {
 		}
 	}
 }
+
+func TestGateRegressions(t *testing.T) {
+	t.Run("scoped-capture-replaces-typed-local", func(t *testing.T) {
+		got, err := capture.New().RenderString(`@if(true)@let(f := 42)@capture(f) X @endcapture @endif{{ f() }}`, nil)
+		if err != nil || strings.TrimSpace(got) != "X" {
+			t.Fatalf("got %q, %v; want X", got, err)
+		}
+	})
+
+	t.Run("snapshot-preserves-nil-and-component-attrs", func(t *testing.T) {
+		got, err := capture.New().RenderString(`@let(x := nil)@capture(f){{ x == nil }}@endcapture{{ f() }}`, nil)
+		if err != nil || strings.TrimSpace(got) != "true" {
+			t.Fatalf("nil local: got %q, %v; want true", got, err)
+		}
+		got, err = capture.New().RenderString(`@capture(f){{ x == nil }}@endcapture{{ f() }}`, map[string]any{"x": nil})
+		if err != nil || strings.TrimSpace(got) != "true" {
+			t.Fatalf("nil view data: got %q, %v; want true", got, err)
+		}
+		engine := capture.New(goblade.WithLoader(goblade.MemoryLoader(map[string]string{
+			"components.box": `@props({label: '', loose: false})[{{ label }}]`,
+		})))
+		got, err = engine.RenderString(`@capture(f)<x-box :$label /><x-box loose :label="label" />@endcapture{{ f() }}`, map[string]any{"label": "ok"})
+		if err != nil || strings.TrimSpace(got) != "[ok][ok]" {
+			t.Fatalf("component shorthand/bare attr: got %q, %v; want [ok][ok]", got, err)
+		}
+	})
+
+	t.Run("protected-regions-and-cr-lines", func(t *testing.T) {
+		engine := capture.New()
+		got, err := engine.RenderString("@capture(f)@{{ this isn't @endcapture }}@endcapture{{ f() }}", nil)
+		if err != nil || !strings.Contains(got, "{{ this isn't @endcapture }}") {
+			t.Fatalf("escaped echo with quote: got %q, %v", got, err)
+		}
+		got, err = engine.RenderString("@capture(f)@code // comment\r@endcode ok @endcapture{{ f() }}", nil)
+		if err != nil || strings.TrimSpace(got) != "ok" {
+			t.Fatalf("cr line comment in @code: got %q, %v", got, err)
+		}
+		_, err = engine.RenderString("first\r@capture(f)\r{{ missing }}\r@endcapture\r{{ f() }}", nil)
+		var detail *goblade.Error
+		if !errors.Is(err, goblade.ErrMissingKey) || !errors.As(err, &detail) || detail.Line != 3 {
+			t.Fatalf("CR diagnostic line: got %v, want line 3", err)
+		}
+	})
+
+	t.Run("closer-args-and-next-line-parens", func(t *testing.T) {
+		engine := capture.New()
+		got, err := engine.RenderString("@capture(f) ok @endcapture(]){{ f() }}", nil)
+		if err != nil || strings.TrimSpace(got) != "ok" {
+			t.Fatalf("closer with unmatched bracket: got %q, %v", got, err)
+		}
+		got, err = engine.RenderString("@capture(f) ok @endcapture\n(text){{ f() }}", nil)
+		if err != nil || !strings.Contains(got, "(text)") || !strings.Contains(got, "ok") {
+			t.Fatalf("parens on next line after closer: got %q, %v", got, err)
+		}
+	})
+
+	t.Run("linear-unclosed-escaped-args", func(t *testing.T) {
+		// Must finish linearly without quadratic rescans.
+		src := strings.Repeat("@@capture(", 4000) + "@capture(f) ok @endcapture{{ f() }}"
+		got, err := capture.New(goblade.MaxSourceBytes(1<<20), goblade.MaxWork(10_000_000)).RenderString(src, nil)
+		if err != nil || !strings.HasSuffix(strings.TrimSpace(got), "ok") {
+			t.Fatalf("4000 @@capture(: err=%v", err)
+		}
+	})
+}

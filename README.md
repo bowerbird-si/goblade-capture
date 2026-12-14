@@ -75,7 +75,7 @@ Pass GoBlade options such as `goblade.WithLoader` to `capture.New` to configure 
 The directives target GoBlade v0.8.0.
 
 <!-- kit:counts -->
-12 tests · 96 PHP fixtures · 1 fuzz target (counted by `kit readme`)
+13 tests · 96 PHP fixtures · 1 fuzz target (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

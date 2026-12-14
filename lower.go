@@ -19,7 +19,8 @@ type block struct {
 	name                    string
 	params                  []parameter
 	start, body, close, end int
-	scopeStart              int
+	scopeStart, scopeEnd    int
+	locals                  map[string]int
 }
 
 func identifier(s string) bool {
@@ -104,7 +105,95 @@ func parseHeader(s string, b *block) error {
 	return nil
 }
 
-func lower(src goblade.Source, ctx goblade.PrecompilerContext) (string, error) {
+func countLineBreaks(s string) int {
+	n := 0
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\r' {
+			if i+1 < len(s) && s[i+1] == '\n' {
+				i++
+			}
+			n++
+		} else if s[i] == '\n' {
+			n++
+		}
+	}
+	return n
+}
+
+func recordTokenLocals(tok templateToken, s string, frame map[string]int) {
+	if tok.argEnd <= tok.argStart {
+		return
+	}
+	arg := s[tok.argStart:tok.argEnd]
+	switch strings.ToLower(tok.name) {
+	case "let", "code", "":
+		// Scan short variable declarations (x := ... or a, b := ...) in @let / @code.
+		if tok.name == "" && !strings.HasPrefix(s[tok.start:], "@") {
+			return
+		}
+		recordShortDecls(arg, frame)
+	case "unset":
+		for part := range strings.SplitSeq(arg, ",") {
+			if name := headerName(part); name != "" {
+				frame[name] = -1
+			}
+		}
+	case "foreach", "forelse":
+		// Handle "@foreach(items as k => v)" or "@foreach(items as v)".
+		if idx := strings.Index(strings.ToLower(arg), " as "); idx >= 0 {
+			rhs := arg[idx+4:]
+			if left, right, ok := strings.Cut(rhs, "=>"); ok {
+				if name := headerName(left); name != "" {
+					frame[name] = 1
+				}
+				if name := headerName(right); name != "" {
+					frame[name] = 1
+				}
+			} else if name := headerName(rhs); name != "" {
+				frame[name] = 1
+			}
+		}
+		frame["loop"] = 1
+	case "for":
+		if init, _, ok := strings.Cut(arg, ";"); ok {
+			recordShortDecls(init, frame)
+		}
+	}
+}
+
+func recordShortDecls(s string, frame map[string]int) {
+	for i := 0; i < len(s); {
+		if end := opaque(s, i); end != i {
+			i = end
+			continue
+		}
+		if s[i] == ':' && i+1 < len(s) && s[i+1] == '=' {
+			// Walk backwards to the start of the statement/comma list.
+			j := i
+			for j > 0 && s[j-1] != ';' && s[j-1] != '\n' && s[j-1] != '\r' && s[j-1] != '{' && s[j-1] != '}' && s[j-1] != '(' {
+				j--
+			}
+			for part := range strings.SplitSeq(s[j:i], ",") {
+				if name := headerName(part); name != "" {
+					frame[name] = 1
+				}
+			}
+			i += 2
+			continue
+		}
+		i++
+	}
+}
+
+func snapshotLocals(frames []map[string]int) map[string]int {
+	merged := make(map[string]int)
+	for _, f := range frames {
+		maps.Copy(merged, f)
+	}
+	return merged
+}
+
+func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(string, []string)) (string, error) {
 	s := src.Text
 	if !strings.Contains(s, "@capture") && !strings.Contains(s, "@endcapture") {
 		return s, nil
@@ -112,15 +201,29 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext) (string, error) {
 	namespaces := ctx.TagNamespaces()
 	var stack, outer []block
 	depth, scopeStart := 0, -1
+	frames := []map[string]int{{}}
 	scanner := templateScanner{source: s, namespaces: namespaces}
 	for tok, ok := scanner.next(); ok; tok, ok = scanner.next() {
 		if tok.name != "capture" && tok.name != "endcapture" {
 			if len(stack) == 0 {
-				next := max(0, depth+scopeChange(tok, s))
+				delta := scopeChange(tok, s)
+				next := max(0, depth+delta)
+				if delta > 0 {
+					frames = append(frames, map[string]int{})
+				}
+				recordTokenLocals(tok, s, frames[len(frames)-1])
 				if depth == 0 && next > 0 {
 					scopeStart = tok.start
-				} else if next == 0 {
+				} else if depth > 0 && next == 0 {
+					for i := range outer {
+						if outer[i].scopeStart == scopeStart && outer[i].scopeEnd == 0 {
+							outer[i].scopeEnd = tok.end
+						}
+					}
 					scopeStart = -1
+				}
+				if delta < 0 && len(frames) > 1 {
+					frames = frames[:len(frames)-1]
 				}
 				depth = next
 			}
@@ -134,7 +237,7 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext) (string, error) {
 			if tok.argStart == 0 {
 				return "", syntax(src, tok.start, "@capture needs its target in parentheses")
 			}
-			b := block{start: tok.start, body: tok.end, scopeStart: scopeStart}
+			b := block{start: tok.start, body: tok.end, scopeStart: scopeStart, locals: snapshotLocals(frames)}
 			if err := parseHeader(s[tok.argStart:tok.argEnd], &b); err != nil {
 				return "", syntax(src, tok.start, err.Error())
 			}
@@ -147,6 +250,7 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext) (string, error) {
 			stack = stack[:len(stack)-1]
 			b.close, b.end = tok.start, tok.end
 			if len(stack) == 0 {
+				frames[len(frames)-1][b.name] = 1
 				outer = append(outer, b)
 			}
 		}
@@ -159,41 +263,84 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext) (string, error) {
 		return s, nil
 	}
 
-	type hoist struct {
-		at   int
-		name string
+	type scopeCell struct {
+		start int
+		end   int
+		name  string
+		cell  string
 	}
-	var hoists []hoist
-	names := make(map[string]bool)
+	var preCells, postCells []scopeCell
+	cellByKey := make(map[string]string)
 	for _, b := range outer {
-		if b.scopeStart >= 0 && !names[b.name] {
-			hoists = append(hoists, hoist{b.scopeStart, b.name})
-			names[b.name] = true
+		if b.scopeStart >= 0 && b.scopeEnd > b.scopeStart {
+			key := strconv.Itoa(b.scopeStart) + ":" + b.name
+			if _, ok := cellByKey[key]; !ok {
+				cellName := fmt.Sprintf("%s_cell_%d_%s", factoryName, b.scopeStart, b.name)
+				cellByKey[key] = cellName
+				sc := scopeCell{b.scopeStart, b.scopeEnd, b.name, cellName}
+				preCells = append(preCells, sc)
+				postCells = append(postCells, sc)
+			}
 		}
 	}
+	slices.SortFunc(postCells, func(a, b scopeCell) int {
+		if a.end != b.end {
+			return a.end - b.end
+		}
+		return strings.Compare(a.cell, b.cell)
+	})
 
 	var out strings.Builder
 	var cursor int
 	line := 1
-	for _, b := range outer {
-		for len(hoists) > 0 && hoists[0].at <= b.start {
-			h := hoists[0]
-			hoists = hoists[1:]
-			out.WriteString(s[cursor:h.at])
-			line += strings.Count(s[cursor:h.at], "\n")
-			cursor = h.at
-			// A writable cell in the containing frame lets branches and loops
-			// replace it. Boxing preserves the type across those assignments.
-			temp := factoryName + "_scope_" + h.name
-			fmt.Fprintf(&out, "@let(%s := %s_box(%s ?? nil))@unset(%s)@let(%s := %s)@unset(%s)",
-				temp, factoryName, h.name, h.name, h.name, temp, temp)
+	flushEvents := func(limit int) {
+		for len(preCells) > 0 || len(postCells) > 0 {
+			nextPre := len(s) + 1
+			if len(preCells) > 0 {
+				nextPre = preCells[0].start
+			}
+			nextPost := len(s) + 1
+			if len(postCells) > 0 {
+				nextPost = postCells[0].end
+			}
+			if nextPre > limit && nextPost > limit {
+				break
+			}
+			if nextPost <= nextPre {
+				c := postCells[0]
+				postCells = postCells[1:]
+				out.WriteString(s[cursor:c.end])
+				line += countLineBreaks(s[cursor:c.end])
+				cursor = c.end
+				prev := factoryName + "_prev_" + c.name
+				// Insert an empty echo before @let so a preceding @endif/@endforeach
+				// does not fuse with @let into an email-like token.
+				fmt.Fprintf(&out, "{{ \"\" }}@let(%s := %s_box(%s ?? nil))@unset(%s)@let(%s := %s.Has() ? %s_box(%s.Get()) : %s)@unset(%s)@unset(%s)",
+					prev, factoryName, c.name, c.name, c.name, c.cell, factoryName, c.cell, prev, prev, c.cell)
+			} else {
+				c := preCells[0]
+				preCells = preCells[1:]
+				out.WriteString(s[cursor:c.start])
+				line += countLineBreaks(s[cursor:c.start])
+				cursor = c.start
+				fmt.Fprintf(&out, "@let(%s := %s_cell())", c.cell, factoryName)
+			}
 		}
+	}
+
+	for _, b := range outer {
+		flushEvents(b.start)
 		out.WriteString(s[cursor:b.start])
-		line += strings.Count(s[cursor:b.body], "\n")
-		writeBlock(&out, src, b, line, b.scopeStart >= 0, namespaces)
-		line += strings.Count(s[b.body:b.end], "\n")
+		line += countLineBreaks(s[cursor:b.body])
+		cellName := ""
+		if b.scopeStart >= 0 && b.scopeEnd > b.scopeStart {
+			cellName = cellByKey[strconv.Itoa(b.scopeStart)+":"+b.name]
+		}
+		writeBlock(&out, src, b, line, cellName, namespaces, record)
+		line += countLineBreaks(s[b.body:b.end])
 		cursor = b.end
 	}
+	flushEvents(len(s))
 	out.WriteString(s[cursor:])
 	return out.String(), nil
 }
@@ -236,23 +383,25 @@ func scopeChange(tok templateToken, s string) int {
 	return 0
 }
 
-func skipDirectiveArgs(s string, start int) int {
-	i := skipSpace(s, start)
+func skipDirectiveArgs(s string, start int) (int, bool) {
+	i := skipHorizontal(s, start)
 	if i < len(s) && s[i] == '(' {
 		if end := expressionEnd(s, i+1, ")"); end >= 0 {
-			return end + 1
+			return end + 1, false
 		}
+		return start, true
 	}
-	return start
+	return start, false
 }
 
 func syntax(src goblade.Source, offset int, message string) error {
 	prefix := src.Text[:offset]
+	lastBreak := strings.LastIndexAny(prefix, "\r\n")
 	return &goblade.Error{Kind: goblade.ErrSyntax, File: src.Name,
-		Line: 1 + strings.Count(prefix, "\n"), Col: offset - strings.LastIndexByte(prefix, '\n'), Message: message}
+		Line: 1 + countLineBreaks(prefix), Col: offset - lastBreak, Message: message}
 }
 
-func writeBlock(out *strings.Builder, src goblade.Source, b block, line int, predeclared bool, namespaces map[string]string) {
+func writeBlock(out *strings.Builder, src goblade.Source, b block, line int, cellName string, namespaces map[string]string, record func(string, []string)) {
 	s := src.Text
 	body := s[b.body:b.close]
 	var template strings.Builder
@@ -275,30 +424,36 @@ func writeBlock(out *strings.Builder, src goblade.Source, b block, line int, pre
 				p.name, argumentsName, i, argumentsName, i, argumentsName, i)
 		}
 	}
-	line -= strings.Count(template.String(), "\n")
+	line -= countLineBreaks(template.String())
 	template.WriteString(bodyLead)
 	template.WriteString(body)
 	template.WriteString(bodyTrail)
 
-	// The body is a quoted GoBlade expression, so its original line feeds
+	// The body is a quoted GoBlade expression, so its original line breaks
 	// are instead placed in a comment after the lowered assignment.
-	binding := b.name
-	assignment := "="
-	if !predeclared {
-		binding = factoryName + "_value_" + strconv.Itoa(b.start)
-		assignment = ":="
+	binding := factoryName + "_value_" + strconv.Itoa(b.start)
+	if cellName != "" {
+		fmt.Fprintf(out, "@let(%s := %s_store(%s,%s(%q,%s,%s,%d,%d,%d,%s ?? nil", binding, factoryName, cellName, factoryName,
+			b.name, sourceLiteral(template.String()), sourceLiteral(src.Name), line, required, len(b.params), keysName)
+	} else {
+		fmt.Fprintf(out, "@let(%s := %s(%q,%s,%s,%d,%d,%d,%s ?? nil", binding, factoryName,
+			b.name, sourceLiteral(template.String()), sourceLiteral(src.Name), line, required, len(b.params), keysName)
 	}
-	fmt.Fprintf(out, "@let(%s %s %s(%q,%s,%s,%d,%d,%d", binding, assignment, factoryName,
-		b.name, sourceLiteral(template.String()), sourceLiteral(src.Name), line, required, len(b.params))
-	for _, name := range bindingNames(body, b.params, namespaces) {
-		fmt.Fprintf(out, ",%q,%s ?? nil", name, name)
+	names := bindingNames(body, b.params, namespaces)
+	if record != nil {
+		record(src.Name, names)
 	}
-	out.WriteString("))")
-	if !predeclared {
-		fmt.Fprintf(out, "@unset(%s)@let(%s := %s)@unset(%s)", b.name, b.name, binding, binding)
+	for _, name := range names {
+		fmt.Fprintf(out, ",%q,%d,%s ?? nil", name, b.locals[name], name)
 	}
+	if cellName != "" {
+		out.WriteString(")))")
+	} else {
+		out.WriteString("))")
+	}
+	fmt.Fprintf(out, "@unset(%s)@let(%s := %s_box(%s))@unset(%s)", b.name, b.name, factoryName, binding, binding)
 	out.WriteString("{{--")
-	out.WriteString(strings.Repeat("\n", strings.Count(s[b.start:b.end], "\n")))
+	out.WriteString(strings.Repeat("\n", countLineBreaks(s[b.start:b.end])))
 	out.WriteString("--}}")
 	out.WriteString("{{ " + strconv.Quote(padding) + " }}")
 }
