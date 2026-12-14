@@ -251,9 +251,9 @@ func TestGateRegressions(t *testing.T) {
 		if err != nil || !strings.HasSuffix(strings.TrimSpace(got), "ok") {
 			t.Fatalf("4000 @@capture(: err=%v", err)
 		}
-		got, err = capture.New().RenderString("@@if(\n@@if(@endcapture)\n@capture(f) ok @endcapture{{ f() }}", nil)
+		got, err = capture.New().RenderString("@@if(\nIt's text\n@@if(@endcapture)\n@capture(f) ok @endcapture{{ f() }}", nil)
 		if err != nil || !strings.Contains(got, "ok") {
-			t.Fatalf("unclosed then balanced escape: got %q, %v", got, err)
+			t.Fatalf("unclosed then apostrophe then balanced escape: got %q, %v", got, err)
 		}
 	})
 
@@ -266,6 +266,10 @@ func TestGateRegressions(t *testing.T) {
 		_, err = engine.RenderString(`@if(false)@let(x := nil)@else @capture(f){{ x == nil }}@endcapture @endif{{ f() }}`, nil)
 		if !errors.Is(err, goblade.ErrMissingKey) {
 			t.Fatalf("nil local from skipped if leaked into else: got %v, want ErrMissingKey", err)
+		}
+		got, err = engine.RenderString(`@if(true)@if(true)@capture(f) A @endcapture @endif @unset(f)@let(f := "other")@if(false)@capture(f) B @endcapture @endif{{ f }}@endif`, nil)
+		if err != nil || strings.TrimSpace(got) != "other" {
+			t.Fatalf("skipped nested capture overwrote later local: got %q, %v; want other", got, err)
 		}
 	})
 

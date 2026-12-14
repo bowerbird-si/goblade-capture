@@ -44,6 +44,16 @@ func (c *captureCell) Get() any {
 	}
 	return c.val
 }
+func (c *captureCell) Propagate(parent *captureCell) bool {
+	if c == nil || !c.set {
+		return false
+	}
+	if parent != nil {
+		parent.set = true
+		parent.val = c.val
+	}
+	return true
+}
 
 // New builds a GoBlade engine with @capture and @endcapture registered.
 // It is the Go equivalent of BladeCaptureDirectiveServiceProvider registering

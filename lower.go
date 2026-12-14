@@ -210,10 +210,10 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 	}
 	namespaces := ctx.TagNamespaces()
 	type commitPoint struct {
-		pos   int
-		name  string
-		cell  string
-		final bool
+		pos        int
+		name       string
+		cell       string
+		parentCell string
 	}
 	type activeScope struct {
 		start    int
@@ -227,6 +227,19 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 	}
 	var postCommits []commitPoint
 	cellByKey := make(map[string]string)
+	ensureCell := func(scopeStart int, name string) string {
+		key := strconv.Itoa(scopeStart) + ":" + name
+		if cell, exists := cellByKey[key]; exists {
+			return cell
+		}
+		cellName := fmt.Sprintf("%s_cell_%d_%s", factoryName, scopeStart, name)
+		cellByKey[key] = cellName
+		preCells = append(preCells, struct {
+			pos  int
+			cell string
+		}{scopeStart, cellName})
+		return cellName
+	}
 	frames := []map[string]int{{}}
 	scanner := templateScanner{source: s, namespaces: namespaces}
 	for tok, ok := scanner.next(); ok; tok, ok = scanner.next() {
@@ -245,22 +258,20 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 					if len(scopeStack) > 0 {
 						top := scopeStack[len(scopeStack)-1]
 						scopeStack = scopeStack[:len(scopeStack)-1]
-						outerStart := top.start
-						if len(scopeStack) > 0 {
-							outerStart = scopeStack[0].start
-						}
-						final := len(scopeStack) == 0
 						for _, name := range slices.Sorted(maps.Keys(top.captures)) {
-							cellName := cellByKey[strconv.Itoa(outerStart)+":"+name]
-							postCommits = append(postCommits, commitPoint{
-								pos:   tok.end,
-								name:  name,
-								cell:  cellName,
-								final: final,
-							})
-							if !final {
-								scopeStack[len(scopeStack)-1].captures[name] = true
+							cellName := cellByKey[strconv.Itoa(top.start)+":"+name]
+							parentCell := ""
+							if len(scopeStack) > 0 {
+								parent := &scopeStack[len(scopeStack)-1]
+								parentCell = ensureCell(parent.start, name)
+								parent.captures[name] = true
 							}
+							postCommits = append(postCommits, commitPoint{
+								pos:        tok.end,
+								name:       name,
+								cell:       cellName,
+								parentCell: parentCell,
+							})
 						}
 					}
 					if len(frames) > 1 {
@@ -280,7 +291,7 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 			}
 			scopeStart := -1
 			if len(scopeStack) > 0 {
-				scopeStart = scopeStack[0].start
+				scopeStart = scopeStack[len(scopeStack)-1].start
 			}
 			b := block{start: tok.start, body: tok.end, scopeStart: scopeStart, locals: snapshotLocals(frames)}
 			if err := parseHeader(s[tok.argStart:tok.argEnd], &b); err != nil {
@@ -297,17 +308,9 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 			if len(stack) == 0 {
 				frames[len(frames)-1][b.name] = 1
 				if len(scopeStack) > 0 {
-					outerStart := scopeStack[0].start
-					key := strconv.Itoa(outerStart) + ":" + b.name
-					if _, exists := cellByKey[key]; !exists {
-						cellName := fmt.Sprintf("%s_cell_%d_%s", factoryName, outerStart, b.name)
-						cellByKey[key] = cellName
-						preCells = append(preCells, struct {
-							pos  int
-							cell string
-						}{outerStart, cellName})
-					}
-					scopeStack[len(scopeStack)-1].captures[b.name] = true
+					top := &scopeStack[len(scopeStack)-1]
+					ensureCell(top.start, b.name)
+					top.captures[b.name] = true
 				}
 				outer = append(outer, b)
 			}
@@ -320,6 +323,16 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 	if len(outer) == 0 {
 		return s, nil
 	}
+
+	slices.SortFunc(preCells, func(a, b struct {
+		pos  int
+		cell string
+	}) int {
+		if a.pos != b.pos {
+			return a.pos - b.pos
+		}
+		return strings.Compare(a.cell, b.cell)
+	})
 
 	var out strings.Builder
 	var cursor int
@@ -346,11 +359,12 @@ func lower(src goblade.Source, ctx goblade.PrecompilerContext, record func(strin
 				prev := factoryName + "_prev_" + c.name
 				// Insert an empty echo before @let so a preceding @endif/@endforeach
 				// does not fuse with @let into an email-like token.
-				fmt.Fprintf(&out, "{{ \"\" }}@let(%s := %s_box(%s ?? nil))@unset(%s)@let(%s := %s.Has() ? %s_box(%s.Get()) : %s)@unset(%s)",
-					prev, factoryName, c.name, c.name, c.name, c.cell, factoryName, c.cell, prev, prev)
-				if c.final {
-					fmt.Fprintf(&out, "@unset(%s)", c.cell)
+				cond := c.cell + ".Has()"
+				if c.parentCell != "" {
+					cond = c.cell + ".Propagate(" + c.parentCell + ")"
 				}
+				fmt.Fprintf(&out, "{{ \"\" }}@let(%s := %s_box(%s ?? nil))@unset(%s)@let(%s := %s ? %s_box(%s.Get()) : %s)@unset(%s)@unset(%s)",
+					prev, factoryName, c.name, c.name, c.name, cond, factoryName, c.cell, prev, prev, c.cell)
 			} else {
 				c := preCells[0]
 				preCells = preCells[1:]

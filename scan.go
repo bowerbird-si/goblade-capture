@@ -227,16 +227,39 @@ type templateScanner struct {
 	parenMatches map[int]int
 }
 
+func sameLineQuoteEnd(s string, i int) int {
+	q := s[i]
+	for j := i + 1; j < len(s); j++ {
+		switch s[j] {
+		case '\n', '\r':
+			return i
+		case '\\':
+			if q != '`' {
+				j++
+			}
+		case q:
+			return j + 1
+		}
+	}
+	return i
+}
+
 func (l *templateScanner) indexParensFrom(start int) {
 	l.parenIndexed = true
 	s := l.source
 	var stack []int
 	for i := start; i < len(s); {
-		if end := opaque(s, i); end != i {
-			i = end
-			continue
-		}
 		switch s[i] {
+		case '\'', '"', '`':
+			if end := sameLineQuoteEnd(s, i); end != i {
+				i = end
+				continue
+			}
+		case '/':
+			if end := opaque(s, i); end != i {
+				i = end
+				continue
+			}
 		case '(':
 			stack = append(stack, i)
 		case ')':
