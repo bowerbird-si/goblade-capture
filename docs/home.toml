@@ -1,0 +1,23 @@
+tagline = "Store and call inline partials with @capture in GoBlade."
+lead = "A port of ryangjchandler/blade-capture-directive v1.1.1. Define a block, pass arguments when you call it, and render the result as HTML."
+install = "go get github.com/bowerbird-si/goblade-capture"
+
+[[feature]]
+title = "Deferred rendering"
+text = "The block runs only when called. Reuse it in echoes, expressions, and included views."
+
+[[feature]]
+title = "Arguments and defaults"
+text = "Bind call arguments by position. Evaluate defaults in the captured scope when an argument is omitted."
+
+[[feature]]
+title = "HTML results"
+text = "Print the block’s markup with an escaped echo while GoBlade continues escaping data inside the block."
+
+[[example]]
+title = "Render a badge"
+lang = "blade"
+code = '''
+@capture(badge, label, kind = 'info')<span class="{{ kind }}">{{ label }}</span>@endcapture
+{{ badge('<New>') }}
+'''

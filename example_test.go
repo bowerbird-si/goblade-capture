@@ -1,13 +1,22 @@
-package gobladecapture_test
+package capture_test
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/bowerbird-si/goblade-capture"
 )
 
-// The quick start: the README shows this example, and CI runs it.
-func Example() {
-	fmt.Println(gobladecapture.Version != "")
-	// Output: true
+// ExampleNew renders a badge whose label is escaped inside the captured block.
+func ExampleNew() {
+	engine := capture.New()
+	const template = `@capture(badge, label, kind = 'info')<span class="{{ kind }}">{{ label }}</span>@endcapture
+{{ badge('<New>') }}`
+	html, err := engine.RenderString(template, nil)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(strings.TrimSpace(html))
+	// Output: <span class="info">&lt;New&gt;</span>
 }

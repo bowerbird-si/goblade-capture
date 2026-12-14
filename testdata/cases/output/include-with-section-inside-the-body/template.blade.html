@@ -1,0 +1,5 @@
+@capture(f)
+    @include('with-section')
+@endcapture
+{{ f() }}
+Y: @yield('side')

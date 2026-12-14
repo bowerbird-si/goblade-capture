@@ -1,0 +1,6 @@
+@capture(outer)
+    @capture(inner) i @endcapture
+    {{ inner() }}
+@endcapture
+{{ outer() }}
+A: {{ isset(inner) ? 'visible' : 'not-visible' }}

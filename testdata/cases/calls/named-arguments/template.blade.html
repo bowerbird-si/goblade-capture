@@ -1,0 +1,5 @@
+@capture(f, a = 'A', b = 'B')
+    [{{ a }}|{{ b }}]
+@endcapture
+
+{{ f(b: 'y') }}|{{ f(b: 'y', a: 'x') }}

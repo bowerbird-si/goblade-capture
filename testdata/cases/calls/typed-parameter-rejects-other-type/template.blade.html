@@ -1,0 +1,4 @@
+@capture(f, int n)
+    [{{ gettype(n) }}:{{ n + 1 }}]
+@endcapture
+{{ f('nope') }}

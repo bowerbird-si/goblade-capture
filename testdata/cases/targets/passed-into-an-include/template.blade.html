@@ -1,0 +1,4 @@
+@capture(hello, name)
+    Hello, {{ name }}!
+@endcapture
+@include('p', { hello, who: 'inc' })

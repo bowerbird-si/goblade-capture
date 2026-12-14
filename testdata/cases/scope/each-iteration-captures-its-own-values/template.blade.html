@@ -1,0 +1,6 @@
+@foreach (k, item in items)
+    @capture(f)
+        [{{ loop.Iteration }}/{{ loop.Count }}:{{ k }}={{ item }}]
+    @endcapture
+    {{ f() }}
+@endforeach

@@ -1,0 +1,6 @@
+@capture(c, n)
+    @prepend('s')<i>{{ n }}</i>@endprepend
+    n={{ n }}
+@endcapture
+{{ c(1) }}{{ c(2) }}
+S: @stack('s')

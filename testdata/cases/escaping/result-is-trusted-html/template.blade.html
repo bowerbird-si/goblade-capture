@@ -1,0 +1,5 @@
+@capture(html, v)
+    <b>{{ v }}</b>
+@endcapture
+{{ html('<i>raw</i>') }}
+{!! html('<i>raw2</i>') !!}

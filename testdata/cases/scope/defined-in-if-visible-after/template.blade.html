@@ -1,0 +1,6 @@
+@if (true)
+    @capture(hello, name)
+        Hi, {{ name }}!
+    @endcapture
+@endif
+A: {{ hello('x') }}

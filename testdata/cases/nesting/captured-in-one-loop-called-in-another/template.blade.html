@@ -1,0 +1,6 @@
+@foreach (r in rows)
+    @capture(cell, v)
+        <td>{{ r['name'] }}={{ v }}</td>
+    @endcapture
+@endforeach
+<table>@foreach (c in cols){{ cell(c) }}@endforeach</table>

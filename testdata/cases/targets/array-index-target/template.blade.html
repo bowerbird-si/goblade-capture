@@ -1,0 +1,7 @@
+@capture(parts['a'], n)
+    A{{ n }}
+@endcapture
+@capture(parts['b'], n)
+    B{{ n }}
+@endcapture
+{{ parts['a'](1) }}|{{ parts['b'](2) }}

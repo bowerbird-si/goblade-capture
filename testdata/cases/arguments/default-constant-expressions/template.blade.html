@@ -1,0 +1,5 @@
+@capture(f, e = '\n', m = php_int_max, l = ['a', 'b'])
+    [{{ len(e) }}|{{ m }}|{{ len(l) }}]
+@endcapture
+
+{{ f() }}

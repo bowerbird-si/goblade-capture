@@ -1,0 +1,7 @@
+@let(name := 'sky')
+@capture(hello)
+    Hello, {{ name }}!
+@endcapture
+@code(name = 'river')
+A: {{ hello() }}
+B: {{ name }}

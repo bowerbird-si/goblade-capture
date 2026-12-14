@@ -1,0 +1,5 @@
+@capture(hello, name)
+    Hello, {{ name }}!
+@endcapture
+@let(m := { a: hello, b: 'x' })
+A: {{ m['a']('M') }}|B: {{ m['b'] }}

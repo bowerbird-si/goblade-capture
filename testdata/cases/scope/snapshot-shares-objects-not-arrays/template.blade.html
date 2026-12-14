@@ -1,0 +1,8 @@
+@let(obj := {'n': 1})
+@let(arr := {'n': 1})
+@capture(f)
+    [obj={{ obj.n }}|arr={{ arr['n'] }}]
+@endcapture
+@code(obj = {'n': 2})
+@code(arr = {'n': 2})
+{{ f() }}

@@ -17,7 +17,7 @@ source = "github.com/bowerbird-si/oxblade-capture@690e80fe73e92dd3cb186f464248c8
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "core"
 verified = 2026-12-14
 
 # The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
@@ -26,305 +26,538 @@ verified = 2026-12-14
 [[ability]]
 id = "directive.capture"
 upstream = "Blade::directive('capture', fn ($expression) => BladeCaptureDirective::open($expression))"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/directives/pair-defines-a-callable",
+    "conformance_test.go::TestConformance/directives/closer-on-next-line-after-opener",
+]
 
 [[ability]]
 id = "directive.endcapture"
 upstream = "Blade::directive('endcapture', fn () => BladeCaptureDirective::close())"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/directives/closer-on-next-line-after-opener",
+    "conformance_test.go::TestConformance/directives/unclosed-block",
+    "conformance_test.go::TestConformance/directives/closer-without-opener",
+]
 
 [[ability]]
 id = "directive.case-sensitive"
 upstream = "Laravel matches custom directive names case-sensitively"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/directives/uppercase-names-stay-literal",
+    "conformance_test.go::TestConformance/directives/uppercase-opener-breaks-the-closer",
+]
 
 [[ability]]
 id = "directive.word-boundary"
 upstream = "an @ that follows a word character is not a directive: Blade's \\B@ rule"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Markers after word characters stay literal. Unlike Laravel, the port never relocates a later closer to a skipped adjacent marker."
+tests = [
+    "conformance_test.go::TestConformance/directives/no-spaces",
+    "conformance_test.go::TestConformance/nesting/adjacent-closers",
+]
 
 [[ability]]
 id = "directive.escaped"
 upstream = "@@capture and @verbatim leave the pair as text (Blade's own rules)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/directives/escaped-directives-stay-literal",
+    "conformance_test.go::TestConformance/directives/verbatim-keeps-the-directives",
+    "capture_test.go::TestProtectedSource",
+]
 
 [[ability]]
 id = "directive.spaces"
 upstream = "spaces between the name, the parentheses and the arguments"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/directives/spaces-around-name-and-arguments",
+]
 
 [[ability]]
 id = "directive.closer-arguments-ignored"
 upstream = "@endcapture(1,2): the closer's handler takes no argument, so Laravel drops what it is given"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/directives/closer-ignores-arguments",
+]
 
 [[ability]]
 id = "directive.no-parentheses"
 upstream = "@capture without parentheses: Laravel passes an empty expression and the compiled view fails to parse"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/directives/opener-without-parentheses",
+    "capture_test.go::TestHeaderBoundaries",
+]
 
 [[ability]]
 id = "provider.registration"
 upstream = "BladeCaptureDirectiveServiceProvider: Composer discovery registers both directives when the package boots"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Use capture.New to register the pair when building a standalone GoBlade engine. The port has no Composer discovery or Laravel service provider."
+tests = [
+    "conformance_test.go::TestConformance/directives/pair-defines-a-callable",
+    "example_test.go::ExampleNew",
+]
 
 [[ability]]
 id = "open.expression"
 upstream = "BladeCaptureDirective::open(string $expression): string: the first comma splits the target from the parameter list"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/arguments/no-parameters",
+    "conformance_test.go::TestConformance/arguments/one-parameter",
+    "conformance_test.go::TestConformance/arguments/default-value",
+]
 
 [[ability]]
 id = "arguments.defaults"
 upstream = "parameters may have default values, like a function's: $greeting = 'Hello'"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/arguments/default-value",
+    "conformance_test.go::TestConformance/arguments/defaults-of-each-type",
+    "conformance_test.go::TestConformance/arguments/default-with-nested-parentheses",
+    "conformance_test.go::TestConformance/arguments/default-with-comma-in-brackets",
+    "conformance_test.go::TestConformance/arguments/default-with-quotes-comma-and-newline",
+    "conformance_test.go::TestConformance/arguments/required-after-default",
+    "conformance_test.go::TestConformance/calls/positional-arguments-fill-defaults",
+]
 
 [[ability]]
 id = "arguments.trailing-comma"
 upstream = "a trailing comma after the target or the last parameter, which the upstream tests cover in both forms"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/arguments/trailing-comma-without-parameters",
+    "conformance_test.go::TestConformance/arguments/trailing-comma-after-parameter",
+]
 
 [[ability]]
 id = "arguments.default-expressions"
 upstream = "default values are PHP constant expressions: literals, arrays and constants work; a call or a closure is a fatal error"
-status = "planned"
+status = "diverged"
 core = false
+reason = "GoBlade evaluates expression defaults per call, including helper calls and function literals. PHP only accepts constant expressions."
+tests = [
+    "conformance_test.go::TestConformance/arguments/default-constant-expressions",
+    "conformance_test.go::TestConformance/arguments/default-calling-a-function",
+    "conformance_test.go::TestConformance/arguments/default-closure-with-parameters",
+    "capture_test.go::TestDeferredAndDefaults",
+]
 
 [[ability]]
 id = "call.positional"
 upstream = "calling the closure with positional arguments"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/arguments/one-parameter",
+    "conformance_test.go::TestConformance/calls/positional-arguments-fill-defaults",
+]
 
 [[ability]]
 id = "call.extra-arguments-ignored"
 upstream = "extra arguments are ignored, as for any PHP function"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/calls/extra-arguments-ignored",
+]
 
 [[ability]]
 id = "call.effective-arity"
 upstream = "too few arguments raises ArgumentCountError; every position up to the last required parameter is mandatory, even after a default"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/calls/too-few-arguments",
+    "conformance_test.go::TestConformance/calls/required-after-default-missing",
+    "conformance_test.go::TestConformance/calls/required-after-default-none",
+]
 
 [[ability]]
 id = "call.named-arguments"
 upstream = "PHP 8 named arguments at the call: $hello(b: 'y')"
-status = "planned"
+status = "diverged"
 core = false
+reason = "GoBlade capture calls accept positional arguments. A named argument produces an expression syntax error."
+tests = [
+    "conformance_test.go::TestConformance/calls/named-arguments",
+]
 
 [[ability]]
 id = "call.variadic"
 upstream = "a variadic parameter: @capture($f, ...$rest)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "A capture header declares a fixed parameter list. Pass a list value as one argument to accept an arbitrary number of elements."
+tests = [
+    "conformance_test.go::TestConformance/calls/variadic-parameter",
+]
 
 [[ability]]
 id = "call.parameter-named-args"
 upstream = "a parameter named $args: PHP stops with 'Cannot use lexical variable $args as a parameter name'"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The port has no reserved args parameter. PHP reserves that name for the directive implementation."
+tests = [
+    "conformance_test.go::TestConformance/calls/parameter-named-args",
+]
 
 [[ability]]
 id = "call.typed-parameters"
 upstream = "parameter type declarations: int $n coerces a numeric string at the call and raises TypeError for the rest"
-status = "planned"
+status = "diverged"
 core = false
+reason = "GoBlade binds the value as supplied and leaves type checking to the expressions that use it. PHP parameter declarations and coercion are unavailable."
+tests = [
+    "conformance_test.go::TestConformance/calls/typed-parameter-accepts-coercible-value",
+    "conformance_test.go::TestConformance/calls/typed-parameter-rejects-other-type",
+]
 
 [[ability]]
 id = "call.by-reference-parameters"
 upstream = "a by-reference parameter: &$x writes back to the caller's variable; a literal argument raises Error"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Parameters are ordinary template bindings. A captured body cannot replace the caller’s variable through a by-reference parameter."
+tests = [
+    "conformance_test.go::TestConformance/calls/by-reference-parameter",
+    "conformance_test.go::TestConformance/calls/by-reference-parameter-with-literal",
+]
 
 [[ability]]
 id = "call.in-expressions"
 upstream = "calls inside echoes, conditions, attribute values and assignments"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/calls/call-inside-a-conditional-echo",
+    "conformance_test.go::TestConformance/calls/call-as-a-condition",
+    "conformance_test.go::TestConformance/calls/call-result-stored-in-a-variable",
+    "conformance_test.go::TestConformance/escaping/call-inside-an-attribute",
+]
 
 [[ability]]
 id = "scope.inherit"
 upstream = "a captured block inherits the parent scope: view data and variables defined earlier"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/scope/inherits-view-data",
+    "conformance_test.go::TestConformance/scope/inherits-variables-defined-earlier",
+]
 
 [[ability]]
 id = "scope.parameter-precedence"
 upstream = "a parameter with the same name as a variable in the inherited scope takes precedence"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/scope/parameter-takes-precedence",
+]
 
 [[ability]]
 id = "scope.snapshot"
 upstream = "the bindings are copied when the block runs (get_defined_vars()): later changes are not seen, and each loop iteration captures its own values"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/scope/copy-taken-at-definition",
+    "conformance_test.go::TestConformance/scope/variables-defined-later-are-not-captured",
+    "conformance_test.go::TestConformance/scope/captures-the-last-loop-iteration",
+    "conformance_test.go::TestConformance/scope/each-iteration-captures-its-own-values",
+]
 
 [[ability]]
 id = "scope.snapshot-shallow"
 upstream = "the copy is of the bindings only: a PHP object is shared by handle, so a later change to it is seen, while an array is copied"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The port snapshots GoBlade bindings. Replacing a binding after the definition leaves the captured value in place. Host values with reference semantics retain those semantics."
+tests = [
+    "conformance_test.go::TestConformance/scope/snapshot-shares-objects-not-arrays",
+]
 
 [[ability]]
 id = "scope.definition-order"
 upstream = "the scope is copied before the target is assigned: a first capture cannot call itself, a redefinition can call the previous closure, and a later capture is not in the snapshot"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/scope/first-capture-cannot-call-itself",
+    "conformance_test.go::TestConformance/scope/redefinition-can-call-the-previous",
+    "conformance_test.go::TestConformance/nesting/later-capture-is-not-in-the-snapshot",
+]
 
 [[ability]]
 id = "scope.recursion"
 upstream = "a closure can call itself only when it reaches itself through a shared object"
-status = "planned"
+status = "diverged"
 core = false
+reason = "GoBlade does not assign captures to object properties. Explicit recursion through a callable argument stops at the port’s call limits."
+tests = [
+    "conformance_test.go::TestConformance/scope/recursion-through-a-shared-object",
+    "capture_test.go::TestCaptureLimits/recursion_through_argument",
+]
 
 [[ability]]
 id = "scope.body-assignments-local"
 upstream = "variables assigned inside the body exist for that call only"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/scope/body-assignments-stay-local",
+]
 
 [[ability]]
 id = "scope.function-scope"
 upstream = "the variable exists for the rest of the view, including after the @if, @foreach, @once or @section block it was defined in, and in the layout"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/scope/defined-in-if-visible-after",
+    "conformance_test.go::TestConformance/scope/defined-in-foreach-visible-after",
+    "conformance_test.go::TestConformance/scope/defined-in-once-visible-after",
+    "conformance_test.go::TestConformance/scope/defined-in-section-visible-after",
+    "conformance_test.go::TestConformance/scope/defined-in-a-child-view-visible-in-its-layout",
+]
 
 [[ability]]
 id = "scope.redefinition"
 upstream = "a second @capture with the same target replaces the first"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/scope/redefinition-last-wins",
+    "capture_test.go::TestCaptureRebindsLocal",
+]
 
 [[ability]]
 id = "scope.variable-named-args"
 upstream = "a view variable named $args is shadowed inside every captured block by the directive's own scope array"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The view variable args stays visible in the port. PHP hides it with the directive’s own scope array."
+tests = [
+    "conformance_test.go::TestConformance/scope/variable-named-args-is-shadowed",
+]
 
 [[ability]]
 id = "nesting.blocks"
 upstream = "a captured block inside another; the inner one is created again by every call of the outer one"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/nesting/inner-capture-created-per-outer-call",
+    "conformance_test.go::TestConformance/nesting/inner-capture-stays-inside-the-outer-body",
+    "conformance_test.go::TestConformance/nesting/body-calls-another-capture",
+    "conformance_test.go::TestConformance/nesting/captured-in-one-loop-called-in-another",
+]
 
 [[ability]]
 id = "escaping.result-is-html"
 upstream = "a call returns an Illuminate\\Support\\HtmlString, so {{ $hello('x') }} and {!! $hello('x') !!} print the body's markup unescaped"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/escaping/result-is-trusted-html",
+    "conformance_test.go::TestConformance/escaping/call-inside-an-attribute",
+]
 
 [[ability]]
 id = "escaping.body-echoes"
 upstream = "{{ }} inside the body escapes, as anywhere else"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/escaping/body-echoes-still-escape",
+    "conformance_test.go::TestConformance/escaping/result-is-trusted-html",
+]
 
 [[ability]]
 id = "escaping.print-without-call"
 upstream = "{{ $hello }} without a call raises TypeError and {!! $hello !!} raises Error: a Closure cannot be printed"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/escaping/echo-without-a-call",
+    "conformance_test.go::TestConformance/escaping/raw-echo-without-a-call",
+]
 
 [[ability]]
 id = "capture.whitespace"
 upstream = "BladeCaptureDirective::close() returns the buffered body as an HtmlString: eight spaces before the body, a newline and twelve spaces after it, and the indentation of the compiled code where the block stands"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/output/whitespace-around-the-block",
+    "conformance_test.go::TestConformance/output/block-on-one-line",
+    "conformance_test.go::TestConformance/output/empty-body",
+    "conformance_test.go::TestConformance/output/crlf-line-endings",
+    "conformance_test.go::TestConformance/directives/spaces-around-name-and-arguments",
+]
 
 [[ability]]
 id = "capture.deferred"
 upstream = "the body runs when the closure is called, not where the block stands"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/output/never-called-never-rendered",
+    "capture_test.go::TestDeferredAndDefaults",
+]
 
 [[ability]]
 id = "capture.body-control-flow"
 upstream = "directives inside the body: @if, @foreach and the loop variable over the parameters"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/output/control-flow-inside-the-body",
+]
 
 [[ability]]
 id = "capture.body-stacks"
 upstream = "@push and @prepend inside the body run on every call; the body reads the stacks as they are at the call"
-status = "planned"
+status = "diverged"
 core = false
+reason = "GoBlade starts a fresh render for each call. Stacks defined during a call and stacks in the enclosing render are isolated."
+tests = [
+    "conformance_test.go::TestConformance/output/push-inside-the-body-runs-per-call",
+    "conformance_test.go::TestConformance/output/prepend-inside-the-body",
+    "conformance_test.go::TestConformance/output/body-reads-a-stack",
+]
 
 [[ability]]
 id = "capture.body-once"
 upstream = "@once inside the body runs on the first call, and an explicit key is shared with the caller"
-status = "planned"
+status = "diverged"
 core = false
+reason = "GoBlade tracks once keys within one partial render. The caller and separate invocations each have their own once state."
+tests = [
+    "conformance_test.go::TestConformance/output/once-inside-the-body-runs-on-the-first-call",
+    "conformance_test.go::TestConformance/output/once-explicit-key-shared-with-the-caller",
+]
 
 [[ability]]
 id = "capture.body-include"
 upstream = "a captured body can include a view, which receives the captured arguments"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Includes inside captures work with parameters and visible bindings referenced in the body. Explicitly pass data used only inside the included template, since it is outside the capture’s lexical scan."
+tests = [
+    "conformance_test.go::TestConformance/targets/body-includes-a-view",
+]
 
 [[ability]]
 id = "capture.body-section"
 upstream = "@section inside the body registers the section at call time and @yield inside it reads the view's sections"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Sections and fragments use the partial render’s state. The body and its includes cannot use the caller’s sections or register sections there."
+tests = [
+    "conformance_test.go::TestConformance/output/section-inside-the-body",
+    "conformance_test.go::TestConformance/output/section-read-inside-the-body",
+    "conformance_test.go::TestConformance/output/fragment-inside-the-body",
+    "conformance_test.go::TestConformance/output/include-with-section-inside-the-body",
+]
 
 [[ability]]
 id = "body.php-code"
 upstream = "PHP code inside a body can do anything PHP can: end the output buffer, write around the capture, or call any function"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The body executes as GoBlade. PHP code and PHP output-buffer operations cannot execute."
+tests = [
+    "capture_test.go::TestPHPSyntaxRemainsEngineError",
+]
 
 [[ability]]
 id = "target.variable"
 upstream = "the target is a PHP variable; it may hold view data before the block"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/targets/target-shadows-view-data",
+]
 
 [[ability]]
 id = "target.non-name"
 upstream = "the target is any PHP assignment target: an array entry, an append or an object property"
-status = "planned"
+status = "diverged"
 core = false
+reason = "The target is a plain GoBlade identifier. Capture into a variable first and put the callable into a map or list afterward."
+tests = [
+    "conformance_test.go::TestConformance/targets/array-index-target",
+    "conformance_test.go::TestConformance/targets/append-and-property-targets",
+]
 
 [[ability]]
 id = "target.passed-on"
 upstream = "the closure is a value: it can be passed to an @include, reaches an include without being passed, and is a component prop"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/targets/passed-into-an-include",
+    "conformance_test.go::TestConformance/targets/passes-implicitly-into-an-include",
+    "conformance_test.go::TestConformance/targets/passed-to-a-component",
+]
 
 [[ability]]
 id = "target.in-container"
 upstream = "the closure can be stored in an array and called through its key"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/targets/stored-in-a-map",
+]
 
 [[ability]]
 id = "target.include-boundary"
 upstream = "a capture defined in an included view does not exist in the view that included it"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "conformance_test.go::TestConformance/targets/include-definition-does-not-leak",
+]
 
 [[ability]]
 id = "errors.before-definition"
 upstream = "calling the variable before the block: ErrorException, Undefined variable $hello"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/errors/called-before-definition",
+]
 
 [[ability]]
 id = "errors.in-body"
 upstream = "an undefined variable in the body raises ErrorException when the closure is called, and never when it is not"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "conformance_test.go::TestConformance/errors/undefined-variable-in-a-called-body",
+    "conformance_test.go::TestConformance/output/never-called-never-rendered",
+    "capture_test.go::TestBodyDiagnostics",
+]

@@ -1,0 +1,7 @@
+@capture(f, a = "x,y)", b = 'it\'s',
+    c = `two
+lines`)
+    [{{ a }}|{{ b }}|{{ c }}]
+@endcapture
+
+{{ f() }}

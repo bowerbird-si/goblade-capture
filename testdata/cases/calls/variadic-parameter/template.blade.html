@@ -1,0 +1,5 @@
+@capture(f, ...rest)
+    [{{ implode(',', rest) }}]
+@endcapture
+
+{{ f() }}|{{ f(1, 2) }}

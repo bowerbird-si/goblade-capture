@@ -1,0 +1,5 @@
+@capture(f, x)
+    v{{ x }}
+@endcapture
+@let(r := f(1))
+A: [{{ r }}]

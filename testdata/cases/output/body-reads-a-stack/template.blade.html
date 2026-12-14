@@ -1,0 +1,5 @@
+@push('s')<b>outer</b>@endpush
+@capture(c, n)
+    @stack('s')x={{ n }}
+@endcapture
+A: {{ c(1) }}

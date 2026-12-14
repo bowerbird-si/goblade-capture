@@ -1,0 +1,4 @@
+@capture(f, n)
+    @fragment('row')<li>{{ n }}</li>@endfragment
+@endcapture
+A: {{ f(1) }}{{ f(2) }}

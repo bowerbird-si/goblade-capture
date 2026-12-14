@@ -1,0 +1,4 @@
+@capture(card, name)
+    @include('p', { who: name })
+@endcapture
+A: {{ card('sky') }}

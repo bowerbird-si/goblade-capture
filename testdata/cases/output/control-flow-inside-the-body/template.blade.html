@@ -1,0 +1,8 @@
+@capture(row, items, show)
+    @if (show)
+        <ul>@foreach (i in items)<li>{{ loop.Iteration }}:{{ i }}</li>@endforeach</ul>
+    @else
+        <p>hidden</p>
+    @endif
+@endcapture
+{{ row([1, 2], true) }}{{ row([1], false) }}

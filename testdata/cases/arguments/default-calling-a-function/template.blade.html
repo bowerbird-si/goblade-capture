@@ -1,0 +1,5 @@
+@capture(f, g = str.upper('hi'))
+    [{{ g }}]
+@endcapture
+
+{{ f() }}

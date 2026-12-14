@@ -1,0 +1,7 @@
+@capture(a, n)
+    a{{ n }}{{ b('x') }}
+@endcapture
+@capture(b, x)
+    b{{ x }}
+@endcapture
+A: {{ a(1) }}

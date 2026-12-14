@@ -1,0 +1,5 @@
+@capture(f)
+    @section('s2')<b>sec</b>@endsection
+@endcapture
+{{ f() }}
+Y: @yield('s2')

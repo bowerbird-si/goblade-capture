@@ -1,0 +1,7 @@
+@foreach (item in items)
+    @capture(hello, suffix)
+        {{ item }}{{ suffix }}
+    @endcapture
+    B: {{ hello('!') }}
+@endforeach
+A: {{ hello('?') }}

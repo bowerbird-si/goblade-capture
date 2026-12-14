@@ -1,0 +1,5 @@
+@capture(f) one @endcapture
+@capture(f)
+    [prev: {{ f() }}]
+@endcapture
+A: {{ f() }}

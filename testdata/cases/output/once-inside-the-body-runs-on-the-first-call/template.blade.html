@@ -1,0 +1,5 @@
+@capture(c)
+    @once<span>once</span>@endonce
+    body
+@endcapture
+{{ c() }}|{{ c() }}

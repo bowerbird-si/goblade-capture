@@ -1,0 +1,5 @@
+@capture(f, g = {'k': (1 + 2) * 3})
+    [{{ g['k'] }}]
+@endcapture
+
+{{ f() }}

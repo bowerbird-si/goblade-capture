@@ -1,0 +1,5 @@
+@once('k')<b>first</b>@endonce
+@capture(c, n)
+    @once('k')<i>again</i>@endonce n={{ n }}
+@endcapture
+A: {{ c(1) }}

@@ -21,11 +21,11 @@ used_in_bowerbird = false       # true only when Bowerbird runs it
 [readme]
 listed = true                  # true once the package's listing on oss.bowerbird.si is approved; the site lists only packages with true
 scorecard_badge = false         # true once an OpenSSF Scorecard report is published
-# twin = "goblade"       # optional, for Rust and Go packages with different names
+twin = "oxblade-capture"
 
-# [[readme.related]]
-# package = "oxblade-icons"
-# why = "Icon components for oxblade templates"
+[[readme.related]]
+package = "goblade"
+why = "The Blade engine that renders the directives"
 
 [ci]
 services = []                   # postgres, redis, mysql: started by `kit ci` in CI

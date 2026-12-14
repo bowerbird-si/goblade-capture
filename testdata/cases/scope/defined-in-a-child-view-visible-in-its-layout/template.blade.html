@@ -1,0 +1,8 @@
+@extends('layout')
+
+@section('content')
+    @capture(f, n)
+        <b>{{ n }}</b>
+    @endcapture
+    A: {{ f('x') }}
+@endsection

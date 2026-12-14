@@ -1,0 +1,7 @@
+@let(name := 'sky')
+
+@capture(hello, name)
+    Hello, {{ name }}!
+@endcapture
+
+{{ hello('ray') }}

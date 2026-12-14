@@ -1,0 +1,5 @@
+@capture(outer)
+    @capture(inner) i @endcapture@endcapture
+@endcapture
+
+{{ outer() }}

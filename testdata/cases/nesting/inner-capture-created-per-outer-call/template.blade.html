@@ -1,0 +1,7 @@
+@capture(outer, o)
+    @capture(inner, i)
+        [{{ o }}{{ i }}]
+    @endcapture
+    O({{ inner(1) }}{{ inner(2) }})
+@endcapture
+{{ outer('x') }}|{{ outer('y') }}

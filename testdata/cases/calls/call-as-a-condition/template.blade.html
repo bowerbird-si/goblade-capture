@@ -1,0 +1,4 @@
+@capture(f, n)
+    v{{ n }}
+@endcapture
+@if (f('x').String() != '') yes @else no @endif

@@ -1,0 +1,7 @@
+@section('title')
+T
+@endsection
+@capture(f)
+    [@yield('title')]
+@endcapture
+A: {{ f() }}

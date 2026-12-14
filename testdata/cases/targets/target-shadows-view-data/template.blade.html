@@ -1,0 +1,5 @@
+B: {{ name }}
+@capture(name, n)
+    N{{ n }}
+@endcapture
+A: {{ name(1) }}

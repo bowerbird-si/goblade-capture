@@ -1,0 +1,6 @@
+@foreach (item in items)
+    @capture(f)
+        [{{ loop.Index }}:{{ item }}]
+    @endcapture
+@endforeach
+A: {{ f() }}

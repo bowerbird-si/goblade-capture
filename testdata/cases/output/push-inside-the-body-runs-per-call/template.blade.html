@@ -1,0 +1,6 @@
+@capture(c, n)
+    @push('s')<script>{{ n }}</script>@endpush
+    n={{ n }}
+@endcapture
+{{ c(1) }}|{{ c(2) }}
+S: @stack('s')

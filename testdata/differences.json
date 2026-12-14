@@ -1,0 +1,359 @@
+{
+  "arguments/default-calling-a-function": {
+    "php": {
+      "error": "FatalError",
+      "message": "Constant expression contains invalid operations"
+    },
+    "go": {
+      "html": "[HI]\n\n            \n"
+    }
+  },
+  "arguments/default-closure-with-parameters": {
+    "php": {
+      "error": "FatalError",
+      "message": "Constant expression contains invalid operations"
+    },
+    "go": {
+      "html": "[1]\n\n            \n"
+    }
+  },
+  "calls/by-reference-parameter": {
+    "php": {
+      "html": "[2]\n\n            |2\n"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "invalid @capture parameter \"&x\""
+    }
+  },
+  "calls/by-reference-parameter-with-literal": {
+    "php": {
+      "error": "Error",
+      "message": "Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(): Argument #1 ($x) could not be passed by reference"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "invalid @capture parameter \"&x\""
+    }
+  },
+  "calls/named-arguments": {
+    "php": {
+      "html": "[A|y]\n\n            |        \n    [x|y]\n\n            \n"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "expected )"
+    }
+  },
+  "calls/parameter-named-args": {
+    "php": {
+      "error": "FatalError",
+      "message": "Cannot use lexical variable $args as a parameter name"
+    },
+    "go": {
+      "html": "[1]\n\n            \n"
+    }
+  },
+  "calls/required-after-default-missing": {
+    "php": {
+      "error": "ArgumentCountError",
+      "message": "Too few arguments to function Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(), 1 passed in <compiled> on line 13 and exactly 2 expected",
+      "warnings": [
+        "{closure:{closure:<compiled>:2}:3}(): Optional parameter $a declared before required parameter $b is implicitly treated as a required parameter"
+      ]
+    },
+    "go": {
+      "error": "goblade: render error",
+      "message": "too few arguments to f: 2 required, 1 given"
+    }
+  },
+  "calls/required-after-default-none": {
+    "php": {
+      "error": "ArgumentCountError",
+      "message": "Too few arguments to function Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(), 0 passed in <compiled> on line 13 and exactly 2 expected",
+      "warnings": [
+        "{closure:{closure:<compiled>:2}:3}(): Optional parameter $a declared before required parameter $b is implicitly treated as a required parameter"
+      ]
+    },
+    "go": {
+      "error": "goblade: render error",
+      "message": "too few arguments to f: 2 required, 0 given"
+    }
+  },
+  "calls/too-few-arguments": {
+    "php": {
+      "error": "ArgumentCountError",
+      "message": "Too few arguments to function Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(), 0 passed in <compiled> on line 13 and exactly 1 expected"
+    },
+    "go": {
+      "error": "goblade: render error",
+      "message": "too few arguments to f: 1 required, 0 given"
+    }
+  },
+  "calls/typed-parameter-accepts-coercible-value": {
+    "php": {
+      "html": "[integer:2]\n\n            |        \n    [integer:3]\n\n            \n"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "invalid @capture parameter \"int n\""
+    }
+  },
+  "calls/typed-parameter-rejects-other-type": {
+    "php": {
+      "error": "TypeError",
+      "message": "Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(): Argument #1 ($n) must be of type int, string given, called in <compiled> on line 12"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "invalid @capture parameter \"int n\""
+    }
+  },
+  "calls/variadic-parameter": {
+    "php": {
+      "html": "[]\n\n            |        \n    [1,2]\n\n            \n"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "invalid @capture parameter \"...rest\""
+    }
+  },
+  "directives/closer-without-opener": {
+    "php": {
+      "error": "ParseError",
+      "message": "Unmatched '}'"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "unexpected @endcapture"
+    }
+  },
+  "directives/no-spaces": {
+    "php": {
+      "error": "ParseError",
+      "message": "Unclosed '{' on line 3"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "expected @endcapture"
+    }
+  },
+  "directives/opener-without-parentheses": {
+    "php": {
+      "error": "ParseError",
+      "message": "syntax error, unexpected token \"=\", expecting end of file"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "@capture needs its target in parentheses"
+    }
+  },
+  "directives/unclosed-block": {
+    "php": {
+      "error": "ParseError",
+      "message": "Unclosed '{' on line 3"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "expected @endcapture"
+    }
+  },
+  "directives/uppercase-opener-breaks-the-closer": {
+    "php": {
+      "error": "ParseError",
+      "message": "Unmatched '}'"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "unexpected @endcapture"
+    }
+  },
+  "errors/called-before-definition": {
+    "php": {
+      "error": "ErrorException",
+      "message": "Undefined variable $hello",
+      "warnings": [
+        "Undefined variable $hello"
+      ]
+    },
+    "go": {
+      "error": "goblade: render error",
+      "message": "cannot call a missing value"
+    }
+  },
+  "errors/undefined-variable-in-a-called-body": {
+    "php": {
+      "error": "ErrorException",
+      "message": "Undefined variable $nope",
+      "warnings": [
+        "Undefined variable $nope"
+      ]
+    },
+    "go": {
+      "error": "goblade: missing key",
+      "message": "identifier \"nope\""
+    }
+  },
+  "escaping/echo-without-a-call": {
+    "php": {
+      "error": "TypeError",
+      "message": "htmlspecialchars(): Argument #1 ($string) must be of type string, Closure given"
+    },
+    "go": {
+      "error": "goblade: render error",
+      "message": "cannot display func(context.Context, ...interface {}) (goblade.HTML, error) as text"
+    }
+  },
+  "escaping/raw-echo-without-a-call": {
+    "php": {
+      "error": "Error",
+      "message": "Object of class Closure could not be converted to string"
+    },
+    "go": {
+      "error": "goblade: render error",
+      "message": "cannot display func(context.Context, ...interface {}) (goblade.HTML, error) as text"
+    }
+  },
+  "nesting/adjacent-closers": {
+    "php": {
+      "html": "@endcapture\n\n        \n    \n                    \n            \n"
+    },
+    "go": {
+      "html": "@endcapture\n\n            \n"
+    }
+  },
+  "nesting/later-capture-is-not-in-the-snapshot": {
+    "php": {
+      "error": "ErrorException",
+      "message": "Undefined variable $b",
+      "warnings": [
+        "Undefined variable $b"
+      ]
+    },
+    "go": {
+      "error": "goblade: missing key",
+      "message": "identifier \"b\""
+    }
+  },
+  "output/body-reads-a-stack": {
+    "php": {
+      "html": "A:         \n    <b>outer</b>x=1\n\n            \n"
+    },
+    "go": {
+      "html": "A:         \n    x=1\n\n            \n"
+    }
+  },
+  "output/include-with-section-inside-the-body": {
+    "php": {
+      "html": "<p>p</p>\n\n            \nY: S\n"
+    },
+    "go": {
+      "html": "<p>p</p>\n\n            \nY: "
+    }
+  },
+  "output/once-explicit-key-shared-with-the-caller": {
+    "php": {
+      "html": "<b>first</b>\n                    \nA:         \n     n=1\n\n            \n"
+    },
+    "go": {
+      "html": "<b>first</b>\n                    \nA:         \n    <i>again</i> n=1\n\n            \n"
+    }
+  },
+  "output/once-inside-the-body-runs-on-the-first-call": {
+    "php": {
+      "html": "<span>once</span>    body\n\n            |        \n        body\n\n            \n"
+    },
+    "go": {
+      "html": "<span>once</span>    body\n\n            |        \n    <span>once</span>    body\n\n            \n"
+    }
+  },
+  "output/prepend-inside-the-body": {
+    "php": {
+      "html": "n=1\n\n                    \n        n=2\n\n            \nS: <i>2</i><i>1</i>"
+    },
+    "go": {
+      "html": "n=1\n\n                    \n        n=2\n\n            \nS: "
+    }
+  },
+  "output/push-inside-the-body-runs-per-call": {
+    "php": {
+      "html": "n=1\n\n            |        \n        n=2\n\n            \nS: <script>1</script><script>2</script>"
+    },
+    "go": {
+      "html": "n=1\n\n            |        \n        n=2\n\n            \nS: "
+    }
+  },
+  "output/section-inside-the-body": {
+    "php": {
+      "html": "Y: <b>sec</b>"
+    },
+    "go": {
+      "html": "Y: "
+    }
+  },
+  "output/section-read-inside-the-body": {
+    "php": {
+      "html": "A:         \n    [T\n]\n\n            \n"
+    },
+    "go": {
+      "html": "A:         \n    []\n\n            \n"
+    }
+  },
+  "scope/first-capture-cannot-call-itself": {
+    "php": {
+      "error": "ErrorException",
+      "message": "Undefined variable $f",
+      "warnings": [
+        "Undefined variable $f"
+      ]
+    },
+    "go": {
+      "error": "goblade: missing key",
+      "message": "identifier \"f\""
+    }
+  },
+  "scope/recursion-through-a-shared-object": {
+    "php": {
+      "html": "A:         \n    f3        \n    f2        \n    f1        \n    f0\n            \n            \n            \n            \n"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "@capture needs an identifier as its target"
+    }
+  },
+  "scope/snapshot-shares-objects-not-arrays": {
+    "php": {
+      "html": "[obj=2|arr=1]\n\n            \n"
+    },
+    "go": {
+      "html": "[obj=1|arr=1]\n\n            \n"
+    }
+  },
+  "scope/variable-named-args-is-shadowed": {
+    "php": {
+      "error": "TypeError",
+      "message": "htmlspecialchars(): Argument #1 ($string) must be of type string, array given"
+    },
+    "go": {
+      "html": "A:         \n    [view-args]\n\n            \n"
+    }
+  },
+  "targets/append-and-property-targets": {
+    "php": {
+      "html": "A:          L1 \n            \nB:          H2 \n            \n"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "@capture needs an identifier as its target"
+    }
+  },
+  "targets/array-index-target": {
+    "php": {
+      "html": "A1\n\n            |        \n    B2\n\n            \n"
+    },
+    "go": {
+      "error": "goblade: syntax error",
+      "message": "@capture needs an identifier as its target"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+@capture(a, x)
+    a({{ x }})
+@endcapture
+@capture(b, x)
+    b[{{ a(x) }}]
+@endcapture
+{{ b('z') }}

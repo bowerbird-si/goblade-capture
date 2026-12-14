@@ -1,0 +1,6 @@
+@capture(hello, name, greeting = 'Hello')
+    {{ greeting }}, {{ name }}!
+@endcapture
+
+{{ hello('sky') }}
+{{ hello('sea', 'Yo') }}
