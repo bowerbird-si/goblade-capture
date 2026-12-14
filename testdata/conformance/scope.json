@@ -1,0 +1,95 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "laravel/framework": "v13.45.0",
+            "ryangjchandler/blade-capture-directive": "v1.1.1",
+            "spatie/laravel-package-tools": "1.93.3"
+        }
+    },
+    "group": "scope",
+    "cases": [
+        {
+            "id": "body-assignments-stay-local",
+            "html": "A:         \n        4\n\n            \nB:         \n        6\n\n            \nC: local\n"
+        },
+        {
+            "id": "captures-the-last-loop-iteration",
+            "html": "A:         \n        [1:b]\n    \n            \n"
+        },
+        {
+            "id": "copy-taken-at-definition",
+            "html": "A:         \n    Hello, sky!\n\n            \nB: river\n"
+        },
+        {
+            "id": "defined-in-a-child-view-visible-in-its-layout",
+            "html": "<html>    \n                    \n    A:         \n        <b>x</b>\n    \n            \n|L:         \n        <b>y</b>\n    \n            </html>"
+        },
+        {
+            "id": "defined-in-foreach-visible-after",
+            "html": "B:         \n        a!\n    \n            \n    \n                    \n    B:         \n        b!\n    \n            \nA:         \n        b?\n    \n            \n"
+        },
+        {
+            "id": "defined-in-if-visible-after",
+            "html": "A:         \n        Hi, x!\n    \n            \n"
+        },
+        {
+            "id": "defined-in-once-visible-after",
+            "html": "A:          once-body \n            \n"
+        },
+        {
+            "id": "defined-in-section-visible-after",
+            "html": "A:          sec-body \n            |S:     \n                    \n"
+        },
+        {
+            "id": "each-iteration-captures-its-own-values",
+            "html": "[1/2:a=1]\n    \n            \n    \n                    \n            \n        [2/2:b=2]\n    \n            \n"
+        },
+        {
+            "id": "first-capture-cannot-call-itself",
+            "error": "ErrorException",
+            "message": "Undefined variable $f",
+            "warnings": [
+                "Undefined variable $f"
+            ]
+        },
+        {
+            "id": "inherits-variables-defined-earlier",
+            "html": "Hello, sky!\n\n            \n"
+        },
+        {
+            "id": "inherits-view-data",
+            "html": "Hello, world!\n\n            \n"
+        },
+        {
+            "id": "parameter-takes-precedence",
+            "html": "Hello, ray!\n\n            \n"
+        },
+        {
+            "id": "recursion-through-a-shared-object",
+            "html": "A:         \n    f3        \n    f2        \n    f1        \n    f0\n            \n            \n            \n            \n"
+        },
+        {
+            "id": "redefinition-can-call-the-previous",
+            "html": "A:         \n    [prev:          one \n            ]\n\n            \n"
+        },
+        {
+            "id": "redefinition-last-wins",
+            "html": "A:          one \n            \n\n                    \nB:          two \n            \n"
+        },
+        {
+            "id": "snapshot-shares-objects-not-arrays",
+            "html": "[obj=2|arr=1]\n\n            \n"
+        },
+        {
+            "id": "variable-named-args-is-shadowed",
+            "error": "TypeError",
+            "message": "htmlspecialchars(): Argument #1 ($string) must be of type string, array given"
+        },
+        {
+            "id": "variables-defined-later-are-not-captured",
+            "html": "[missing]\n\n            \n"
+        }
+    ]
+}

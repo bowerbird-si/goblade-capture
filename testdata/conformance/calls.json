@@ -1,0 +1,86 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "laravel/framework": "v13.45.0",
+            "ryangjchandler/blade-capture-directive": "v1.1.1",
+            "spatie/laravel-package-tools": "1.93.3"
+        }
+    },
+    "group": "calls",
+    "cases": [
+        {
+            "id": "by-reference-parameter",
+            "html": "[2]\n\n            |2\n"
+        },
+        {
+            "id": "by-reference-parameter-with-literal",
+            "error": "Error",
+            "message": "Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(): Argument #1 ($x) could not be passed by reference"
+        },
+        {
+            "id": "call-as-a-condition",
+            "html": "yes "
+        },
+        {
+            "id": "call-inside-a-conditional-echo",
+            "html": "A:         \n    v1\n\n            \n"
+        },
+        {
+            "id": "call-result-stored-in-a-variable",
+            "html": "A: [        \n    v1\n\n            ]\n"
+        },
+        {
+            "id": "extra-arguments-ignored",
+            "html": "[1|2|3]\n\n            \n"
+        },
+        {
+            "id": "named-arguments",
+            "html": "[A|y]\n\n            |        \n    [x|y]\n\n            \n"
+        },
+        {
+            "id": "parameter-named-args",
+            "error": "FatalError",
+            "message": "Cannot use lexical variable $args as a parameter name"
+        },
+        {
+            "id": "positional-arguments-fill-defaults",
+            "html": "A:         \n    [1|B|C]\n\n            \nB:         \n    [1|2|C]\n\n            \nC:         \n    [1|2|3]\n\n            \n"
+        },
+        {
+            "id": "required-after-default-missing",
+            "error": "ArgumentCountError",
+            "message": "Too few arguments to function Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(), 1 passed in <compiled> on line 13 and exactly 2 expected",
+            "warnings": [
+                "{closure:{closure:<compiled>:2}:3}(): Optional parameter $a declared before required parameter $b is implicitly treated as a required parameter"
+            ]
+        },
+        {
+            "id": "required-after-default-none",
+            "error": "ArgumentCountError",
+            "message": "Too few arguments to function Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(), 0 passed in <compiled> on line 13 and exactly 2 expected",
+            "warnings": [
+                "{closure:{closure:<compiled>:2}:3}(): Optional parameter $a declared before required parameter $b is implicitly treated as a required parameter"
+            ]
+        },
+        {
+            "id": "too-few-arguments",
+            "error": "ArgumentCountError",
+            "message": "Too few arguments to function Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(), 0 passed in <compiled> on line 13 and exactly 1 expected"
+        },
+        {
+            "id": "typed-parameter-accepts-coercible-value",
+            "html": "[integer:2]\n\n            |        \n    [integer:3]\n\n            \n"
+        },
+        {
+            "id": "typed-parameter-rejects-other-type",
+            "error": "TypeError",
+            "message": "Illuminate\\Filesystem\\Filesystem::{closure:{closure:<compiled>:2}:3}(): Argument #1 ($n) must be of type int, string given, called in <compiled> on line 12"
+        },
+        {
+            "id": "variadic-parameter",
+            "html": "[]\n\n            |        \n    [1,2]\n\n            \n"
+        }
+    ]
+}

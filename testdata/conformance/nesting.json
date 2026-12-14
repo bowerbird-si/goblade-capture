@@ -1,0 +1,42 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "laravel/framework": "v13.45.0",
+            "ryangjchandler/blade-capture-directive": "v1.1.1",
+            "spatie/laravel-package-tools": "1.93.3"
+        }
+    },
+    "group": "nesting",
+    "cases": [
+        {
+            "id": "adjacent-closers",
+            "html": "@endcapture\n\n        \n    \n                    \n            \n"
+        },
+        {
+            "id": "body-calls-another-capture",
+            "html": "b[        \n    a(z)\n\n            ]\n\n            \n"
+        },
+        {
+            "id": "captured-in-one-loop-called-in-another",
+            "html": "<table>        \n        <td>a=1</td>\n    \n                    \n        <td>a=2</td>\n    \n            </table>\n"
+        },
+        {
+            "id": "inner-capture-created-per-outer-call",
+            "html": "O(        \n        [x1]\n    \n                    \n        [x2]\n    \n            )\n\n            |        \n    \n                    \n    O(        \n        [y1]\n    \n                    \n        [y2]\n    \n            )\n\n            \n"
+        },
+        {
+            "id": "inner-capture-stays-inside-the-outer-body",
+            "html": "i \n            \n\n            \nA: not-visible\n"
+        },
+        {
+            "id": "later-capture-is-not-in-the-snapshot",
+            "error": "ErrorException",
+            "message": "Undefined variable $b",
+            "warnings": [
+                "Undefined variable $b"
+            ]
+        }
+    ]
+}

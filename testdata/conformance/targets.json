@@ -1,0 +1,50 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "laravel/framework": "v13.45.0",
+            "ryangjchandler/blade-capture-directive": "v1.1.1",
+            "spatie/laravel-package-tools": "1.93.3"
+        }
+    },
+    "group": "targets",
+    "cases": [
+        {
+            "id": "append-and-property-targets",
+            "html": "A:          L1 \n            \nB:          H2 \n            \n"
+        },
+        {
+            "id": "array-index-target",
+            "html": "A1\n\n            |        \n    B2\n\n            \n"
+        },
+        {
+            "id": "body-includes-a-view",
+            "html": "A:         \n    <p>sky</p>\n            \n"
+        },
+        {
+            "id": "include-definition-does-not-leak",
+            "html": "D:          i \n            A: contained\n"
+        },
+        {
+            "id": "passed-into-an-include",
+            "html": "<p>inc /         \n    Hello, Inc!\n\n            </p>"
+        },
+        {
+            "id": "passed-to-a-component",
+            "html": "<div>Comp /         \n    Hello, Inc!\n\n            </div>"
+        },
+        {
+            "id": "passes-implicitly-into-an-include",
+            "html": "<p>        \n    Hello, Inc!\n\n            </p>"
+        },
+        {
+            "id": "stored-in-a-map",
+            "html": "A:         \n    Hello, M!\n\n            |B: x\n"
+        },
+        {
+            "id": "target-shadows-view-data",
+            "html": "B: world\n\n                    \nA:         \n    N1\n\n            \n"
+        }
+    ]
+}

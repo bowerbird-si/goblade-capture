@@ -1,0 +1,74 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "laravel/framework": "v13.45.0",
+            "ryangjchandler/blade-capture-directive": "v1.1.1",
+            "spatie/laravel-package-tools": "1.93.3"
+        }
+    },
+    "group": "output",
+    "cases": [
+        {
+            "id": "block-on-one-line",
+            "html": "Hello, <b>x</b>! \n            \n"
+        },
+        {
+            "id": "body-reads-a-stack",
+            "html": "A:         \n    <b>outer</b>x=1\n\n            \n"
+        },
+        {
+            "id": "control-flow-inside-the-body",
+            "html": "<ul><li>1:1</li><li>2:2</li></ul>\n    \n                    \n            <p>hidden</p>\n    \n            \n"
+        },
+        {
+            "id": "crlf-line-endings",
+            "html": "x\r\n\n            \r\n"
+        },
+        {
+            "id": "empty-body",
+            "html": "A: [         \n            ]\n"
+        },
+        {
+            "id": "fragment-inside-the-body",
+            "html": "A:         \n    <li>1</li>\n                    \n    <li>2</li>\n            \n"
+        },
+        {
+            "id": "include-with-section-inside-the-body",
+            "html": "<p>p</p>\n\n            \nY: S\n"
+        },
+        {
+            "id": "never-called-never-rendered",
+            "html": "A: x\n"
+        },
+        {
+            "id": "once-explicit-key-shared-with-the-caller",
+            "html": "<b>first</b>\n                    \nA:         \n     n=1\n\n            \n"
+        },
+        {
+            "id": "once-inside-the-body-runs-on-the-first-call",
+            "html": "<span>once</span>    body\n\n            |        \n        body\n\n            \n"
+        },
+        {
+            "id": "prepend-inside-the-body",
+            "html": "n=1\n\n                    \n        n=2\n\n            \nS: <i>2</i><i>1</i>"
+        },
+        {
+            "id": "push-inside-the-body-runs-per-call",
+            "html": "n=1\n\n            |        \n        n=2\n\n            \nS: <script>1</script><script>2</script>"
+        },
+        {
+            "id": "section-inside-the-body",
+            "html": "Y: <b>sec</b>"
+        },
+        {
+            "id": "section-read-inside-the-body",
+            "html": "A:         \n    [T\n]\n\n            \n"
+        },
+        {
+            "id": "whitespace-around-the-block",
+            "html": "Hello, world!\n\n            \n"
+        }
+    ]
+}

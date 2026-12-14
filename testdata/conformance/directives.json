@@ -1,0 +1,67 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "laravel/framework": "v13.45.0",
+            "ryangjchandler/blade-capture-directive": "v1.1.1",
+            "spatie/laravel-package-tools": "1.93.3"
+        }
+    },
+    "group": "directives",
+    "cases": [
+        {
+            "id": "closer-ignores-arguments",
+            "html": "x \n            \n"
+        },
+        {
+            "id": "closer-on-next-line-after-opener",
+            "html": "body\n\n            \n"
+        },
+        {
+            "id": "closer-without-opener",
+            "error": "ParseError",
+            "message": "Unmatched '}'"
+        },
+        {
+            "id": "escaped-directives-stay-literal",
+            "html": "@capture($f) x @endcapture\n"
+        },
+        {
+            "id": "no-spaces",
+            "error": "ParseError",
+            "message": "Unclosed '{' on line 3"
+        },
+        {
+            "id": "opener-without-parentheses",
+            "error": "ParseError",
+            "message": "syntax error, unexpected token \"=\", expecting end of file"
+        },
+        {
+            "id": "pair-defines-a-callable",
+            "html": "A:         \n    Hello, world!\n\n            \n"
+        },
+        {
+            "id": "spaces-around-name-and-arguments",
+            "html": "after           body 1  \n            \n"
+        },
+        {
+            "id": "unclosed-block",
+            "error": "ParseError",
+            "message": "Unclosed '{' on line 3"
+        },
+        {
+            "id": "uppercase-names-stay-literal",
+            "html": "@CAPTURE($f) x @ENDCAPTURE\n"
+        },
+        {
+            "id": "uppercase-opener-breaks-the-closer",
+            "error": "ParseError",
+            "message": "Unmatched '}'"
+        },
+        {
+            "id": "verbatim-keeps-the-directives",
+            "html": "@capture($f) x @endcapture\n\n"
+        }
+    ]
+}

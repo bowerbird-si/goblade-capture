@@ -1,0 +1,36 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.4.27",
+        "packages": {
+            "laravel/framework": "v13.45.0",
+            "ryangjchandler/blade-capture-directive": "v1.1.1",
+            "spatie/laravel-package-tools": "1.93.3"
+        }
+    },
+    "group": "escaping",
+    "cases": [
+        {
+            "id": "body-echoes-still-escape",
+            "html": "A:         \n    A &amp; B &lt;C&gt; &#039;D&#039; &quot;E&quot;\n\n            \n"
+        },
+        {
+            "id": "call-inside-an-attribute",
+            "html": "<p title=\"        \n    <b>&lt;t&gt;</b>\n\n            \">x</p>\n"
+        },
+        {
+            "id": "echo-without-a-call",
+            "error": "TypeError",
+            "message": "htmlspecialchars(): Argument #1 ($string) must be of type string, Closure given"
+        },
+        {
+            "id": "raw-echo-without-a-call",
+            "error": "Error",
+            "message": "Object of class Closure could not be converted to string"
+        },
+        {
+            "id": "result-is-trusted-html",
+            "html": "<b>&lt;i&gt;raw&lt;/i&gt;</b>\n\n            \n        \n    <b>&lt;i&gt;raw2&lt;/i&gt;</b>\n\n            \n"
+        }
+    ]
+}
