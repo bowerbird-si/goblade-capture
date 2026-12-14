@@ -232,7 +232,9 @@ func sameLineQuoteEnd(s string, i int) int {
 	for j := i + 1; j < len(s); j++ {
 		switch s[j] {
 		case '\n', '\r':
-			return i
+			if q != '`' {
+				return i
+			}
 		case '\\':
 			if q != '`' {
 				j++

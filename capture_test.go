@@ -255,6 +255,10 @@ func TestGateRegressions(t *testing.T) {
 		if err != nil || !strings.Contains(got, "ok") {
 			t.Fatalf("unclosed then apostrophe then balanced escape: got %q, %v", got, err)
 		}
+		got, err = capture.New().RenderString("@@if(\n@@if(`literal\n( @endcapture`)\n@capture(f) ok @endcapture{{ f() }}", nil)
+		if err != nil || !strings.Contains(got, "ok") {
+			t.Fatalf("unclosed then multiline backtick escape: got %q, %v", got, err)
+		}
 	})
 
 	t.Run("nested-scope-and-else-branch-isolation", func(t *testing.T) {
