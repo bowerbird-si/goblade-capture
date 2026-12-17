@@ -72,7 +72,7 @@ Pass GoBlade options such as `goblade.WithLoader` to `capture.New` to configure 
 | `github.com/bowerbird-si/goblade-capture` | none | — | — | 1.27 |
 <!-- /kit:compatibility -->
 
-The directives target GoBlade v0.8.0.
+The directives target GoBlade v0.9.0.
 
 <!-- kit:counts -->
 13 tests · 96 PHP fixtures · 1 fuzz target (counted by `kit readme`)
