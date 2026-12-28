@@ -5,6 +5,43 @@ All notable changes are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+Requires `github.com/bowerbird-si/goblade` v0.10.0 (was v0.9.0).
+
+### Changed
+
+- **Breaking:** requires `github.com/bowerbird-si/goblade` v0.10.0 (was v0.9.0).
+
+### Migration from 0.2
+
+Before, your application's `go.mod` listed:
+
+```go
+require (
+    github.com/bowerbird-si/goblade v0.9.0
+    github.com/bowerbird-si/goblade-capture v0.2.0
+)
+```
+
+Update both dependencies:
+
+```sh
+go get github.com/bowerbird-si/goblade@v0.10.0 github.com/bowerbird-si/goblade-capture@v0.3.0
+go mod tidy
+```
+
+After, your `go.mod` should list:
+
+```go
+require (
+    github.com/bowerbird-si/goblade v0.10.0
+    github.com/bowerbird-si/goblade-capture v0.3.0
+)
+```
+
+No package API changes are needed.
+
 ## [0.2.0] - 2026-12-17
 
 ### Changed
